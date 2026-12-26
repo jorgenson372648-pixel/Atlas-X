@@ -383,10 +383,14 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
 
 @Composable
 fun ColorWheel(
-    selectedColor: Color,
-    onColorSelected: (Color) -> Unit,
-    modifier: Modifier = Modifier
-) {
+    selectedColor = color,
+    onColorSelected = { vm.setColor(it) },
+    modifier = Modifier
+        .fillMaxWidth()
+        .aspectRatio(1f)
+        .padding(horizontal = 48.dp)   // больше отступов по бокам
+        .padding(vertical = 8.dp)
+)
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(
             Modifier
