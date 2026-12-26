@@ -1,6 +1,5 @@
 package com.atlaslight.app.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.atlaslight.app.ble.ElkProtocol
 import com.atlaslight.app.data.LedDevice
-import kotlin.math.*
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -142,14 +139,26 @@ private fun DeviceChip(device: LedDevice, selected: Boolean, onClick: () -> Unit
 
 @Composable
 private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
-    val color by vm.selectedColor.collectAsState()
     val brightness by vm.brightness.collectAsState()
     val speed by vm.effectSpeed.collectAsState()
 
+    // Большая палитра: основные + оттенки
     val presets = listOf(
-        Color.Red, Color.Green, Color.Blue,
-        Color.Yellow, Color.Cyan, Color.Magenta,
-        Color.White, Color(0xFFCCCCCC)
+        // Основные
+        Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFF0000FF),
+        Color(0xFFFFFF00), Color(0xFF00FFFF), Color(0xFFFF00FF),
+        Color(0xFFFFFFFF), Color(0xFFFF8800),
+        // Оттенки красного
+        Color(0xFFFF4444), Color(0xFFCC0000), Color(0xFF880000),
+        // Оттенки зелёного
+        Color(0xFF44FF44), Color(0xFF00CC00), Color(0xFF008800),
+        // Оттенки синего
+        Color(0xFF4444FF), Color(0xFF0000CC), Color(0xFF000088),
+        // Тёплые / холодные
+        Color(0xFFFFAA00), Color(0xFFFF5500), Color(0xFFAA00FF),
+        Color(0xFF00AAFF), Color(0xFF88FF88), Color(0xFFFF88AA),
+        // Серые
+        Color(0xFFCCCCCC), Color(0xFF888888), Color(0xFF444444)
     )
 
     Column(Modifier.fillMaxSize()) {
@@ -158,63 +167,75 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
             FilledTonalButton(onClick = { vm.power(false) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) { Text("Off") }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
-        // Основная зона: палитра | колесо | яркость
+        // Палитра слева + яркость справа
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(300.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly
+                .height(320.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Слева — вертикальная палитра
+            // Большая палитра (2 колонки)
             LazyColumn(
-                modifier = Modifier.width(48.dp).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(end = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                items(presets) { preset ->
-                    Box(
-                        Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(preset)
-                            .border(0.5.dp, Color.White.copy(alpha = 0.25f), CircleShape)
-                            .clickable { vm.applyPresetColor((preset.red * 255).toInt(), (preset.green * 255).toInt(), (preset.blue * 255).toInt()) }
-                    )
+                items(presets.chunked(2)) { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { preset ->
+                            Box(
+                                Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(preset)
+                                    .border(0.5.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                                    .clickable {
+                                        vm.applyPresetColor(
+                                            (preset.red * 255).toInt(),
+                                            (preset.green * 255).toInt(),
+                                            (preset.blue * 255).toInt()
+                                        )
+                                    }
+                            )
+                        }
+                    }
                 }
             }
 
-            // По центру — колесо
-            ColorWheel(
-                selectedColor = color,
-                onColorSelected = { vm.setColor(it) },
-                modifier = Modifier.size(220.dp)
-            )
-
-            // Справа — вертикальный ползунок яркости (стиль iOS)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Вертикальный ползунок яркости (свайп)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.width(48.dp)
+            ) {
                 Text("${brightness.toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 VerticalIosSlider(
                     value = brightness,
                     onValueChange = { vm.setBrightness(it) },
                     valueRange = 1f..100f,
                     modifier = Modifier
                         .width(36.dp)
-                        .height(220.dp)
+                        .height(260.dp)
                 )
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
 
         Text("Effects", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(ElkProtocol.EFFECT_PRESETS) { preset ->
-                FilterChip(selected = device.lastEffect == preset.mode, onClick = { vm.setEffect(preset.mode) }, label = { Text(preset.name, style = MaterialTheme.typography.labelMedium) })
+                FilterChip(
+                    selected = device.lastEffect == preset.mode,
+                    onClick = { vm.setEffect(preset.mode) },
+                    label = { Text(preset.name, style = MaterialTheme.typography.labelMedium) }
+                )
             }
         }
 
@@ -225,7 +246,11 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
             onValueChange = { vm.setEffectSpeed(it) },
             valueRange = 0f..100f,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary, inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            colors = SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            )
         )
     }
 }
@@ -244,18 +269,19 @@ private fun VerticalIosSlider(
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
             .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    val newFraction = 1f - (offset.y / size.height).coerceIn(0f, 1f)
-                    onValueChange(valueRange.start + newFraction * (valueRange.endInclusive - valueRange.start))
-                }
-                detectDragGestures { change, _ ->
-                    change.consume()
-                    val newFraction = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
-                    onValueChange(valueRange.start + newFraction * (valueRange.endInclusive - valueRange.start))
-                }
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        val newFraction = 1f - (offset.y / size.height).coerceIn(0f, 1f)
+                        onValueChange(valueRange.start + newFraction * (valueRange.endInclusive - valueRange.start))
+                    },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        val newFraction = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
+                        onValueChange(valueRange.start + newFraction * (valueRange.endInclusive - valueRange.start))
+                    }
+                )
             }
     ) {
-        // Заливка снизу вверх (как громкость на iPhone)
         Box(
             Modifier
                 .fillMaxWidth()
@@ -271,42 +297,4 @@ private fun VerticalIosSlider(
                 )
         )
     }
-}
-
-@Composable
-fun ColorWheel(
-    selectedColor: Color,
-    onColorSelected: (Color) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Canvas(
-            Modifier.fillMaxSize().pointerInput(Unit) {
-                detectTapGestures { offset -> onColorSelected(colorFromOffset(offset, size.width.toFloat())) }
-                detectDragGestures { change, _ ->
-                    change.consume()
-                    onColorSelected(colorFromOffset(change.position, size.width.toFloat()))
-                }
-            }
-        ) {
-            val radius = size.minDimension / 2
-            val center = Offset(size.width / 2, size.height / 2)
-            for (angle in 0 until 360 step 2) {
-                val rad = Math.toRadians(angle.toDouble())
-                val c = Color.hsv(angle.toFloat(), 0.7f, 0.9f)
-                drawLine(color = c, start = center, end = Offset(center.x + (radius * cos(rad)).toFloat(), center.y + (radius * sin(rad)).toFloat()), strokeWidth = 6f)
-            }
-            drawCircle(color = selectedColor, radius = radius * 0.16f, center = center)
-            drawCircle(color = Color.White.copy(alpha = 0.4f), radius = radius * 0.16f, center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f))
-        }
-    }
-}
-
-private fun colorFromOffset(offset: Offset, size: Float): Color {
-    val center = size / 2
-    val dx = offset.x - center
-    val dy = offset.y - center
-    val angle = (atan2(dy, dx) * 180 / Math.PI).toFloat()
-    val hue = (angle + 360) % 360
-    return Color.hsv(hue, 0.7f, 0.9f)
 }
