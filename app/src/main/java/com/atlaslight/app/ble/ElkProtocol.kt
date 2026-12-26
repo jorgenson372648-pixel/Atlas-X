@@ -29,7 +29,7 @@ object ElkProtocol {
     )
 
     // ========== Яркость варианты ==========
-fun setBrightnessVariants(value: Int): List<ByteArray> {
+    fun setBrightnessVariants(value: Int): List<ByteArray> {
     val v = value.coerceIn(1, 100).toByte()
     return listOf(
         // Самый частый рабочий (Lotus Lantern / ELK-BLEDOM)
