@@ -1,7 +1,10 @@
 package com.atlaslight.app.ble
 
 object ElkProtocol {
-    // Основные команды (Lotus Lantern / стандартный ELK-BLEDOM)
+    const val SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb"
+    const val WRITE_UUID = "0000fff3-0000-1000-8000-00805f9b34fb"
+
+    // Основные команды
     fun powerOn(): ByteArray = byteArrayOf(
         0x7E.toByte(), 0x04.toByte(), 0x04.toByte(), 0x01.toByte(),
         0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()
@@ -25,6 +28,14 @@ object ElkProtocol {
         )
     }
 
+    fun setBrightnessAlt(value: Int): ByteArray {
+        val v = value.coerceIn(1, 100).toByte()
+        return byteArrayOf(
+            0x7E.toByte(), 0x07.toByte(), 0x01.toByte(), v,
+            0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()
+        )
+    }
+
     fun setEffect(mode: Int): ByteArray {
         val m = (mode.coerceIn(0, 28) + 128).toByte()
         return byteArrayOf(
@@ -41,7 +52,7 @@ object ElkProtocol {
         )
     }
 
-    // Синхронизация времени (многие контроллеры требуют после подключения)
+    // Синхронизация времени (обязательно после подключения)
     fun syncTime(): ByteArray {
         val cal = java.util.Calendar.getInstance()
         return byteArrayOf(
@@ -54,7 +65,6 @@ object ElkProtocol {
         )
     }
 
-    // Запасные варианты (если основные не сработают)
     fun powerOnAlt(): ByteArray = byteArrayOf(
         0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0xFF.toByte(),
         0x00.toByte(), 0x01.toByte(), 0x02.toByte(), 0x01.toByte(), 0xEF.toByte()
