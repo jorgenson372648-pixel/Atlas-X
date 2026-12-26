@@ -53,10 +53,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setBrightness(value: Float) {
-        _brightness.value = value
-        val addr = _selectedAddress.value ?: return
-        ble.setBrightness(addr, value.toInt())
-    }
+    _brightness.value = value
+    val addr = _selectedAddress.value ?: return
+
+    // Масштабируем текущий цвет по яркости (надёжный способ)
+    val factor = value / 100f
+    val base = _selectedColor.value
+    val r = (base.red * 255 * factor).toInt().coerceIn(0, 255)
+    val g = (base.green * 255 * factor).toInt().coerceIn(0, 255)
+    val b = (base.blue * 255 * factor).toInt().coerceIn(0, 255)
+
+    ble.setColor(addr, r, g, b)
+
+    // Параллельно пробуем нативную команду яркости (на случай если устройство её поддерживает)
+    ble.setBrightness(addr, value.toInt())
+}
 
     fun setEffect(mode: Int) {
         val addr = _selectedAddress.value ?: return
