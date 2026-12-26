@@ -4,7 +4,6 @@ object ElkProtocol {
     const val SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb"
     const val WRITE_UUID = "0000fff3-0000-1000-8000-00805f9b34fb"
 
-    // Основные команды
     fun powerOn(): ByteArray = byteArrayOf(
         0x7E.toByte(), 0x04.toByte(), 0x04.toByte(), 0x01.toByte(),
         0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()
@@ -52,7 +51,6 @@ object ElkProtocol {
         )
     }
 
-    // Синхронизация времени (обязательно после подключения)
     fun syncTime(): ByteArray {
         val cal = java.util.Calendar.getInstance()
         return byteArrayOf(
