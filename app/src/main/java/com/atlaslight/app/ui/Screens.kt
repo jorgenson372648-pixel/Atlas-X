@@ -315,20 +315,21 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
             }
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(24.dp))
 
         Text("Color", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
         ColorWheel(
             selectedColor = color,
             onColorSelected = { vm.setColor(it) },
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .padding(horizontal = 32.dp)
+                .padding(horizontal = 48.dp)
+                .padding(vertical = 4.dp)
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val presets = listOf(
@@ -348,13 +349,27 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
-        Text("Brightness  ${brightness.toInt()}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Brightness  ${brightness.toInt()}%",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(6.dp))
+
         Slider(
             value = brightness,
             onValueChange = { vm.setBrightness(it) },
-            valueRange = 1f..100f
+            valueRange = 1f..100f,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            colors = SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            )
         )
 
         Spacer(Modifier.height(16.dp))
@@ -376,21 +391,25 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
         Slider(
             value = speed,
             onValueChange = { vm.setEffectSpeed(it) },
-            valueRange = 0f..100f
+            valueRange = 0f..100f,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            colors = SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            )
         )
     }
 }
 
 @Composable
 fun ColorWheel(
-    selectedColor = color,
-    onColorSelected = { vm.setColor(it) },
-    modifier = Modifier
-        .fillMaxWidth()
-        .aspectRatio(1f)
-        .padding(horizontal = 48.dp)   // больше отступов по бокам
-        .padding(vertical = 8.dp)
-)
+    selectedColor: Color,
+    onColorSelected: (Color) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(
             Modifier
