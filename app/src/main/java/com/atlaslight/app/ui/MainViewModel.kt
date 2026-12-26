@@ -43,31 +43,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         ble.power(addr, on)
     }
 
+    private fun sendCurrentColor() {
+        val addr = _selectedAddress.value ?: return
+        val factor = _brightness.value / 100f
+        val base = _selectedColor.value
+        val r = (base.red * 255 * factor).toInt().coerceIn(0, 255)
+        val g = (base.green * 255 * factor).toInt().coerceIn(0, 255)
+        val b = (base.blue * 255 * factor).toInt().coerceIn(0, 255)
+        ble.setColor(addr, r, g, b)
+        // На всякий случай пробуем и нативную яркость
+        ble.setBrightness(addr, _brightness.value.toInt())
+    }
+
     fun setColor(color: Color) {
         _selectedColor.value = color
-        val addr = _selectedAddress.value ?: return
-        val r = (color.red * 255).toInt()
-        val g = (color.green * 255).toInt()
-        val b = (color.blue * 255).toInt()
-        ble.setColor(addr, r, g, b)
+        sendCurrentColor()
     }
 
     fun setBrightness(value: Float) {
-    _brightness.value = value
-    val addr = _selectedAddress.value ?: return
-
-    // Масштабируем текущий цвет по яркости (надёжный способ)
-    val factor = value / 100f
-    val base = _selectedColor.value
-    val r = (base.red * 255 * factor).toInt().coerceIn(0, 255)
-    val g = (base.green * 255 * factor).toInt().coerceIn(0, 255)
-    val b = (base.blue * 255 * factor).toInt().coerceIn(0, 255)
-
-    ble.setColor(addr, r, g, b)
-
-    // Параллельно пробуем нативную команду яркости (на случай если устройство её поддерживает)
-    ble.setBrightness(addr, value.toInt())
-}
+        _brightness.value = value.coerceIn(1f, 100f)
+        sendCurrentColor()
+    }
 
     fun setEffect(mode: Int) {
         val addr = _selectedAddress.value ?: return
@@ -81,8 +77,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun applyPresetColor(r: Int, g: Int, b: Int) {
-        val c = Color(r / 255f, g / 255f, b / 255f)
-        setColor(c)
+        setColor(Color(r / 255f, g / 255f, b / 255f))
     }
 
     override fun onCleared() {
