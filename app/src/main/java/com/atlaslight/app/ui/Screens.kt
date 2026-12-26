@@ -281,3 +281,82 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
         Text("Эффекты", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(ElkProtocol.EFFECT_PRESETS) { preset ->
+                FilterChip(
+                    selected = device.lastEffect == preset.mode,
+                    onClick = { vm.setEffect(preset.mode) },
+                    label = { Text(preset.name) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text("Скорость эффекта  ${speed.toInt()}", style = MaterialTheme.typography.bodyMedium)
+        Slider(
+            value = speed,
+            onValueChange = { vm.setEffectSpeed(it) },
+            valueRange = 0f..100f
+        )
+    }
+}
+
+@Composable
+fun ColorWheel(
+    selectedColor: Color,
+    onColorSelected: (Color) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        onColorSelected(colorFromOffset(offset, size.width.toFloat()))
+                    }
+                    detectDragGestures { change, _ ->
+                        change.consume()
+                        onColorSelected(colorFromOffset(change.position, size.width.toFloat()))
+                    }
+                }
+        ) {
+            val radius = size.minDimension / 2
+            val center = Offset(size.width / 2, size.height / 2)
+
+            for (angle in 0 until 360 step 2) {
+                val rad = Math.toRadians(angle.toDouble())
+                val color = Color.hsv(angle.toFloat(), 1f, 1f)
+                drawLine(
+                    color = color,
+                    start = center,
+                    end = Offset(
+                        center.x + (radius * cos(rad)).toFloat(),
+                        center.y + (radius * sin(rad)).toFloat()
+                    ),
+                    strokeWidth = 8f
+                )
+            }
+
+            drawCircle(
+                color = selectedColor,
+                radius = radius * 0.18f,
+                center = center
+            )
+            drawCircle(
+                color = Color.White,
+                radius = radius * 0.18f,
+                center = center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f)
+            )
+        }
+    }
+}
+
+private fun colorFromOffset(offset: Offset, size: Float): Color {
+    val center = size / 2
+    val dx = offset.x - center
+    val dy = offset.y - center
+    val angle = (atan2(dy, dx) * 180 / Math.PI).toFloat()
+    val hue = (angle + 360) % 360
+    return Color.hsv(hue, 1f, 1f)
+}
