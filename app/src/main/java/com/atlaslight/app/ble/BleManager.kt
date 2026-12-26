@@ -131,31 +131,28 @@ class BleManager(private val context: Context) {
     }
 
     fun power(address: String, on: Boolean) {
-    val variants = if (on) ElkProtocol.powerOnVariants() else ElkProtocol.powerOffVariants()
-    variants.forEach { cmd ->
-        write(address, cmd)
-        Thread.sleep(80) // небольшая пауза между командами
-    }
-    updateDevice(address) { it.copy(isOn = on) }
-
+        val variants = if (on) ElkProtocol.powerOnVariants() else ElkProtocol.powerOffVariants()
+        variants.forEach { cmd ->
+            write(address, cmd)
+            try { Thread.sleep(80) } catch (_: Exception) {}
+        }
+        updateDevice(address) { it.copy(isOn = on) }
     }
 
     fun setColor(address: String, r: Int, g: Int, b: Int) {
-    ElkProtocol.setColorVariants(r, g, b).forEach { cmd ->
-        write(address, cmd)
-        Thread.sleep(60)
-    }
-    updateDevice(address) { it.copy(red = r, green = g, blue = b, isOn = true) }
-
+        ElkProtocol.setColorVariants(r, g, b).forEach { cmd ->
+            write(address, cmd)
+            try { Thread.sleep(60) } catch (_: Exception) {}
+        }
+        updateDevice(address) { it.copy(red = r, green = g, blue = b, isOn = true) }
     }
 
     fun setBrightness(address: String, level: Int) {
-    ElkProtocol.setBrightnessVariants(level).forEach { cmd ->
-        write(address, cmd)
-        Thread.sleep(60)
-    }
-    updateDevice(address) { it.copy(brightness = level) }
-
+        ElkProtocol.setBrightnessVariants(level).forEach { cmd ->
+            write(address, cmd)
+            try { Thread.sleep(60) } catch (_: Exception) {}
+        }
+        updateDevice(address) { it.copy(brightness = level) }
     }
 
     fun setEffect(address: String, mode: Int) {
@@ -243,7 +240,7 @@ class BleManager(private val context: Context) {
 
             writeCharMap[address] = writeChar
 
-            // Синхронизация времени сразу после нахождения характеристики
+            // Синхронизация времени
             write(address, ElkProtocol.syncTime())
 
             _status.value = "Готово к управлению"
