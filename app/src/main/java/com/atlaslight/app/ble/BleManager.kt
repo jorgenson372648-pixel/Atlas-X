@@ -131,20 +131,31 @@ class BleManager(private val context: Context) {
     }
 
     fun power(address: String, on: Boolean) {
-        val cmd = if (on) ElkProtocol.powerOn() else ElkProtocol.powerOff()
+    val variants = if (on) ElkProtocol.powerOnVariants() else ElkProtocol.powerOffVariants()
+    variants.forEach { cmd ->
         write(address, cmd)
-        updateDevice(address) { it.copy(isOn = on) }
+        Thread.sleep(80) // небольшая пауза между командами
+    }
+    updateDevice(address) { it.copy(isOn = on) }
+
     }
 
     fun setColor(address: String, r: Int, g: Int, b: Int) {
-        write(address, ElkProtocol.setColor(r, g, b))
-        updateDevice(address) { it.copy(red = r, green = g, blue = b, isOn = true) }
+    ElkProtocol.setColorVariants(r, g, b).forEach { cmd ->
+        write(address, cmd)
+        Thread.sleep(60)
+    }
+    updateDevice(address) { it.copy(red = r, green = g, blue = b, isOn = true) }
+
     }
 
     fun setBrightness(address: String, level: Int) {
-        write(address, ElkProtocol.setBrightness(level))
-        write(address, ElkProtocol.setBrightnessAlt(level))
-        updateDevice(address) { it.copy(brightness = level) }
+    ElkProtocol.setBrightnessVariants(level).forEach { cmd ->
+        write(address, cmd)
+        Thread.sleep(60)
+    }
+    updateDevice(address) { it.copy(brightness = level) }
+
     }
 
     fun setEffect(address: String, mode: Int) {
