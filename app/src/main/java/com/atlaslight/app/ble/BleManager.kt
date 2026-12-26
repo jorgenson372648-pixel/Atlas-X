@@ -6,7 +6,6 @@ import android.bluetooth.le.*
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import com.atlaslight.app.data.ControllerType
 import com.atlaslight.app.data.LedDevice
 import com.atlaslight.app.data.detectType
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -232,6 +231,10 @@ class BleManager(private val context: Context) {
             }
 
             writeCharMap[address] = writeChar
+
+            // Синхронизация времени сразу после нахождения характеристики
+            write(address, ElkProtocol.syncTime())
+
             _status.value = "Готово к управлению"
         }
 
