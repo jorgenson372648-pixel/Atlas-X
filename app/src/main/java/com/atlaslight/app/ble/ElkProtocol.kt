@@ -29,15 +29,21 @@ object ElkProtocol {
     )
 
     // ========== Яркость варианты ==========
-    fun setBrightnessVariants(value: Int): List<ByteArray> {
-        val v = value.coerceIn(1, 100).toByte()
-        return listOf(
-            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x01.toByte(), v, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x01.toByte(), v, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x01.toByte(), v, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x01.toByte(), v, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte())
-        )
-    }
+fun setBrightnessVariants(value: Int): List<ByteArray> {
+    val v = value.coerceIn(1, 100).toByte()
+    return listOf(
+        // Самый частый рабочий (Lotus Lantern / ELK-BLEDOM)
+        byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x01.toByte(), v, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        // Вариант с 0x00 в начале
+        byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x01.toByte(), v, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        // Вариант 0x07
+        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x01.toByte(), v, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        // BLEDOB-стиль
+        byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x01.toByte(), v, 0x01.toByte(), 0xFF.toByte(), 0x02.toByte(), 0x01.toByte(), 0xEF.toByte()),
+        // Ещё один запасной
+        byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x01.toByte(), v, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte())
+    )
+}
 
     // ========== Эффекты ==========
     fun setEffect(mode: Int): ByteArray {
