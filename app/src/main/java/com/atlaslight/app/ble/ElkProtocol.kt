@@ -4,37 +4,42 @@ object ElkProtocol {
     const val SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb"
     const val WRITE_UUID = "0000fff3-0000-1000-8000-00805f9b34fb"
 
-    fun powerOn(): ByteArray = byteArrayOf(
-        0x7E.toByte(), 0x04.toByte(), 0x04.toByte(), 0x01.toByte(),
-        0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()
+    // ========== POWER ON варианты ==========
+    fun powerOnVariants(): List<ByteArray> = listOf(
+        byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x04.toByte(), 0x01.toByte(), 0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x04.toByte(), 0xF0.toByte(), 0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0xFF.toByte(), 0x00.toByte(), 0x01.toByte(), 0x02.toByte(), 0x01.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x04.toByte(), 0xF0.toByte(), 0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0x01.toByte(), 0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
     )
 
-    fun powerOff(): ByteArray = byteArrayOf(
-        0x7E.toByte(), 0x04.toByte(), 0x04.toByte(), 0x00.toByte(),
-        0x00.toByte(), 0x00.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()
+    // ========== POWER OFF варианты ==========
+    fun powerOffVariants(): List<ByteArray> = listOf(
+        byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x04.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x02.toByte(), 0x01.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x04.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
     )
 
-    fun setColor(r: Int, g: Int, b: Int): ByteArray = byteArrayOf(
-        0x7E.toByte(), 0x07.toByte(), 0x05.toByte(), 0x03.toByte(),
-        r.toByte(), g.toByte(), b.toByte(), 0x10.toByte(), 0xEF.toByte()
+    // ========== Цвет варианты ==========
+    fun setColorVariants(r: Int, g: Int, b: Int): List<ByteArray> = listOf(
+        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x05.toByte(), 0x03.toByte(), r.toByte(), g.toByte(), b.toByte(), 0x10.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x05.toByte(), 0x03.toByte(), r.toByte(), g.toByte(), b.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x05.toByte(), 0x03.toByte(), r.toByte(), g.toByte(), b.toByte(), 0x10.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x05.toByte(), 0x03.toByte(), r.toByte(), g.toByte(), b.toByte(), 0x00.toByte(), 0xEF.toByte())
     )
 
-    fun setBrightness(value: Int): ByteArray {
+    // ========== Яркость варианты ==========
+    fun setBrightnessVariants(value: Int): List<ByteArray> {
         val v = value.coerceIn(1, 100).toByte()
-        return byteArrayOf(
-            0x7E.toByte(), 0x04.toByte(), 0x01.toByte(), v,
-            0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()
+        return listOf(
+            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x01.toByte(), v, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x01.toByte(), v, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x01.toByte(), v, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x01.toByte(), v, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte())
         )
     }
 
-    fun setBrightnessAlt(value: Int): ByteArray {
-        val v = value.coerceIn(1, 100).toByte()
-        return byteArrayOf(
-            0x7E.toByte(), 0x07.toByte(), 0x01.toByte(), v,
-            0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()
-        )
-    }
-
+    // ========== Эффекты ==========
     fun setEffect(mode: Int): ByteArray {
         val m = (mode.coerceIn(0, 28) + 128).toByte()
         return byteArrayOf(
@@ -51,6 +56,7 @@ object ElkProtocol {
         )
     }
 
+    // Синхронизация времени
     fun syncTime(): ByteArray {
         val cal = java.util.Calendar.getInstance()
         return byteArrayOf(
@@ -62,16 +68,6 @@ object ElkProtocol {
             0xFF.toByte(), 0xEF.toByte()
         )
     }
-
-    fun powerOnAlt(): ByteArray = byteArrayOf(
-        0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0xFF.toByte(),
-        0x00.toByte(), 0x01.toByte(), 0x02.toByte(), 0x01.toByte(), 0xEF.toByte()
-    )
-
-    fun powerOffAlt(): ByteArray = byteArrayOf(
-        0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0x00.toByte(),
-        0x00.toByte(), 0x00.toByte(), 0x02.toByte(), 0x01.toByte(), 0xEF.toByte()
-    )
 
     val EFFECT_PRESETS = listOf(
         EffectPreset("Плавный", 0),
