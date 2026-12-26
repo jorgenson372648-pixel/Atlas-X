@@ -36,7 +36,6 @@ class BleManager(private val context: Context) {
 
     private val gattMap = ConcurrentHashMap<String, BluetoothGatt>()
     private val writeCharMap = ConcurrentHashMap<String, BluetoothGattCharacteristic>()
-    private val writeTypeMap = ConcurrentHashMap<String, Int>()
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -123,7 +122,6 @@ class BleManager(private val context: Context) {
         }
         gattMap.remove(address)
         writeCharMap.remove(address)
-        writeTypeMap.remove(address)
         updateDevice(address) { it.copy(isConnected = false) }
         _status.value = "Отключено"
     }
@@ -134,53 +132,42 @@ class BleManager(private val context: Context) {
 
     fun power(address: String, on: Boolean) {
         val variants = if (on) ElkProtocol.powerOnVariants() else ElkProtocol.powerOffVariants()
-        // Отправляем только первый (самый распространённый) вариант, остальные как запасные с задержкой
-        variants.forEachIndexed { index, cmd ->
-            if (index == 0) {
-                write(address, cmd)
-            } else {
-                android.os.Handler(context.mainLooper).postDelayed({
-                    write(address, cmd)
-                }, (index * 120L))
-            }
+        variants.forEach { cmd ->
+            write(address, cmd)
+            try { Thread.sleep(80) } catch (_: Exception) {}
         }
         updateDevice(address) { it.copy(isOn = on) }
     }
 
     fun setColor(address: String, r: Int, g: Int, b: Int) {
-        // Основной вариант + один запасной через задержку (чтобы не забивать стек)
-        val variants = ElkProtocol.setColorVariants(r, g, b)
-        write(address, variants[0])
-        if (variants.size > 1) {
-            android.os.Handler(context.mainLooper).postDelayed({
-                write(address, variants[1])
-            }, 150)
+        ElkProtocol.setColorVariants(r, g, b).forEach { cmd ->
+            write(address, cmd)
+            try { Thread.sleep(60) } catch (_: Exception) {}
         }
         updateDevice(address) { it.copy(red = r, green = g, blue = b, isOn = true) }
     }
 
     fun setBrightness(address: String, level: Int) {
-    val variants = ElkProtocol.setBrightnessVariants(level)
-    // Отправляем первые 3 варианта с небольшими паузами
-    variants.take(3).forEachIndexed { index, cmd ->
-        if (index == 0) {
+        ElkProtocol.setBrightnessVariants(level).forEach { cmd ->
             write(address, cmd)
-        } else {
-            android.os.Handler(context.mainLooper).postDelayed({
-                write(address, cmd)
-            }, index * 140L)
+            try { Thread.sleep(60) } catch (_: Exception) {}
         }
+        updateDevice(address) { it.copy(brightness = level) }
     }
-    updateDevice(address) { it.copy(brightness = level) }
-}
 
     fun setEffect(address: String, mode: Int) {
-        write(address, ElkProtocol.setEffect(mode))
+        ElkProtocol.setEffectVariants(mode).forEachIndexed { index, cmd ->
+            if (index == 0) write(address, cmd)
+            else android.os.Handler(context.mainLooper).postDelayed({ write(address, cmd) }, index * 120L)
+        }
         updateDevice(address) { it.copy(lastEffect = mode, isOn = true) }
     }
 
     fun setEffectSpeed(address: String, speed: Int) {
-        write(address, ElkProtocol.setEffectSpeed(speed))
+        ElkProtocol.setEffectSpeedVariants(speed).forEachIndexed { index, cmd ->
+            if (index == 0) write(address, cmd)
+            else android.os.Handler(context.mainLooper).postDelayed({ write(address, cmd) }, index * 100L)
+        }
     }
 
     fun sendRaw(address: String, bytes: ByteArray) {
@@ -195,28 +182,11 @@ class BleManager(private val context: Context) {
             _status.value = "Нет характеристики записи"
             return
         }
-
-        val writeType = writeTypeMap[address] ?: BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
         char.value = data
-        char.writeType = writeType
-
+        char.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         val ok = gatt.writeCharacteristic(char)
-        Log.d(tag, "Write ${data.toHex()} type=$writeType → $ok")
-
-        if (!ok) {
-            // Пробуем альтернативный тип, если основной не прошёл
-            val altType = if (writeType == BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
-                BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-            else
-                BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-
-            char.writeType = altType
-            val ok2 = gatt.writeCharacteristic(char)
-            Log.d(tag, "Write retry type=$altType → $ok2")
-            if (!ok2) {
-                _status.value = "Ошибка записи"
-            }
-        }
+        Log.d(tag, "Write ${data.toHex()} → $ok")
+        if (!ok) _status.value = "Ошибка записи"
     }
 
     private fun updateDevice(address: String, transform: (LedDevice) -> LedDevice) {
@@ -250,7 +220,6 @@ class BleManager(private val context: Context) {
                     gatt.close()
                     gattMap.remove(address)
                     writeCharMap.remove(address)
-                    writeTypeMap.remove(address)
                     _status.value = "Отключено"
                 }
             }
@@ -277,19 +246,6 @@ class BleManager(private val context: Context) {
 
             writeCharMap[address] = writeChar
 
-            // Определяем предпочтительный тип записи
-            val props = writeChar.properties
-            val preferredType = when {
-                props and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0 ->
-                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-                props and BluetoothGattCharacteristic.PROPERTY_WRITE != 0 ->
-                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-                else ->
-                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-            }
-            writeTypeMap[address] = preferredType
-            Log.i(tag, "Write char found, preferred type=$preferredType, props=$props")
-
             // Синхронизация времени
             write(address, ElkProtocol.syncTime())
 
@@ -302,7 +258,7 @@ class BleManager(private val context: Context) {
             status: Int
         ) {
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                Log.w(tag, "Write failed callback: $status")
+                Log.w(tag, "Write failed: $status")
             }
         }
     }
