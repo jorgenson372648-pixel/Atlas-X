@@ -160,15 +160,19 @@ class BleManager(private val context: Context) {
     }
 
     fun setBrightness(address: String, level: Int) {
-        val variants = ElkProtocol.setBrightnessVariants(level)
-        write(address, variants[0])
-        if (variants.size > 1) {
+    val variants = ElkProtocol.setBrightnessVariants(level)
+    // Отправляем первые 3 варианта с небольшими паузами
+    variants.take(3).forEachIndexed { index, cmd ->
+        if (index == 0) {
+            write(address, cmd)
+        } else {
             android.os.Handler(context.mainLooper).postDelayed({
-                write(address, variants[1])
-            }, 120)
+                write(address, cmd)
+            }, index * 140L)
         }
-        updateDevice(address) { it.copy(brightness = level) }
     }
+    updateDevice(address) { it.copy(brightness = level) }
+}
 
     fun setEffect(address: String, mode: Int) {
         write(address, ElkProtocol.setEffect(mode))
