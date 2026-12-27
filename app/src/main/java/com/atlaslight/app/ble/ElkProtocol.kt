@@ -29,16 +29,26 @@ object ElkProtocol {
     }
 
     fun setEffectVariants(mode: Int): List<ByteArray> {
-        val m = mode.coerceIn(0, 28)
-        val m128 = (m + 128).toByte()
-        return listOf(
-            byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m128, 0x00.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
-        )
-    }
+    val m = mode.coerceIn(0, 28)
+    val m128 = (m + 128).toByte()
+    val mPlain = m.toByte()
+
+    return listOf(
+        // Самые рабочие варианты с +128
+        byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+
+        // Без смещения +128
+        byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), mPlain, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), mPlain, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+
+        // Альтернативные заголовки
+        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0x03.toByte(), m128, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
+        byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), m128, 0x00.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
+    )
+}
 
     fun setEffectSpeedVariants(speed: Int): List<ByteArray> {
         val s = speed.coerceIn(0, 100).toByte()
