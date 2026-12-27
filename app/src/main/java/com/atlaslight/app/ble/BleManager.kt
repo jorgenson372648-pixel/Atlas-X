@@ -158,16 +158,17 @@ class BleManager(private val context: Context) {
     }
 
     fun setEffect(address: String, mode: Int) {
-        ElkProtocol.setEffectVariants(mode).take(4).forEachIndexed { index, cmd ->
-            if (index == 0) write(address, cmd)
-            else android.os.Handler(context.mainLooper).postDelayed({ write(address, cmd) }, index * 150L)
-        }
-        // После эффекта сразу отправляем скорость
+    ElkProtocol.setEffectVariants(mode).forEachIndexed { index, cmd ->
         android.os.Handler(context.mainLooper).postDelayed({
-            setEffectSpeed(address, 50)
-        }, 600)
-        updateDevice(address) { it.copy(lastEffect = mode, isOn = true) }
+            write(address, cmd)
+        }, index * 180L)
     }
+    // Скорость после всех попыток режима
+    android.os.Handler(context.mainLooper).postDelayed({
+        setEffectSpeed(address, 50)
+    }, 180L * ElkProtocol.setEffectVariants(mode).size + 200)
+    updateDevice(address) { it.copy(lastEffect = mode, isOn = true) }
+}
 
     fun setEffectSpeed(address: String, speed: Int) {
         ElkProtocol.setEffectSpeedVariants(speed).take(3).forEachIndexed { index, cmd ->
