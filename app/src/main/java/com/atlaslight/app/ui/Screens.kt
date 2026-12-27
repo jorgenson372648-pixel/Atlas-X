@@ -266,7 +266,7 @@ private fun VerticalIosSlider(
     var currentValue by remember(value) { mutableStateOf(value) }
     var isDragging by remember { mutableStateOf(false) }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -294,6 +294,7 @@ private fun VerticalIosSlider(
             }
     ) {
         val fraction = ((currentValue - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
+        val sliderHeight = maxHeight
 
         Box(
             modifier = Modifier
@@ -311,7 +312,7 @@ private fun VerticalIosSlider(
                 .fillMaxWidth()
                 .height(6.dp)
                 .align(Alignment.BottomCenter)
-                .offset(y = (-size.height * fraction).dp)
+                .offset(y = -sliderHeight * fraction)
                 .background(Color.White.copy(alpha = 0.95f), RoundedCornerShape(3.dp))
         )
     }
