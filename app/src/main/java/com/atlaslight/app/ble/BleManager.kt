@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.atlaslight.app.data.LedDevice
+import com.atlaslight.app.data.detectCapabilities
 import com.atlaslight.app.data.detectType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,7 +49,6 @@ class BleManager(private val context: Context) {
             val address = device.address
             val name = result.scanRecord?.deviceName ?: device.name ?: "Unknown"
 
-            // Пропускаем полностью безымянные устройства без нормального имени
             if (name.isBlank() || name == "Unknown") return
 
             Log.d(tag, "Found: $name ($address) RSSI=${result.rssi}")
@@ -279,14 +279,11 @@ class BleManager(private val context: Context) {
             val address = gatt.device.address
             Log.i(tag, "Services discovered for $address, total services: ${gatt.services.size}")
 
-            // Ищем характеристику записи более широко
             var writeChar: BluetoothGattCharacteristic? = null
 
-            // 1. Сначала пробуем известные UUID ELK
             val elkService = gatt.getService(UUID.fromString(ElkProtocol.SERVICE_UUID))
             writeChar = elkService?.getCharacteristic(UUID.fromString(ElkProtocol.WRITE_UUID))
 
-            // 2. Если не нашли — ищем любую характеристику с write
             if (writeChar == null) {
                 for (service in gatt.services) {
                     for (char in service.characteristics) {
@@ -319,6 +316,13 @@ class BleManager(private val context: Context) {
             }
             writeTypeMap[address] = preferred
             Log.i(tag, "Using write char ${writeChar.uuid} type=$preferred")
+
+            // Автоопределение возможностей
+            updateDevice(address) { device ->
+                val caps = detectCapabilities(device.name, device.type)
+                Log.i(tag, "Capabilities for ${device.name}: RGB=${caps.supportsRGB}, CCT=${caps.supportsCCT}, Effects=${caps.supportsEffects}")
+                device.copy(capabilities = caps)
+            }
 
             _status.value = "Готово к управлению"
         }
