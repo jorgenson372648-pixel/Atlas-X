@@ -142,22 +142,15 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
     val brightness by vm.brightness.collectAsState()
     val speed by vm.effectSpeed.collectAsState()
 
-    // Большая палитра: основные + оттенки
     val presets = listOf(
-        // Основные
         Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFF0000FF),
         Color(0xFFFFFF00), Color(0xFF00FFFF), Color(0xFFFF00FF),
         Color(0xFFFFFFFF), Color(0xFFFF8800),
-        // Оттенки красного
         Color(0xFFFF4444), Color(0xFFCC0000), Color(0xFF880000),
-        // Оттенки зелёного
         Color(0xFF44FF44), Color(0xFF00CC00), Color(0xFF008800),
-        // Оттенки синего
         Color(0xFF4444FF), Color(0xFF0000CC), Color(0xFF000088),
-        // Тёплые / холодные
         Color(0xFFFFAA00), Color(0xFFFF5500), Color(0xFFAA00FF),
         Color(0xFF00AAFF), Color(0xFF88FF88), Color(0xFFFF88AA),
-        // Серые
         Color(0xFFCCCCCC), Color(0xFF888888), Color(0xFF444444)
     )
 
@@ -169,14 +162,12 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
 
         Spacer(Modifier.height(20.dp))
 
-        // Палитра слева + яркость справа
         Row(
             Modifier
                 .fillMaxWidth()
                 .height(320.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Большая палитра (2 колонки)
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -207,7 +198,6 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
                 }
             }
 
-            // Вертикальный ползунок яркости (свайп)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.width(48.dp)
@@ -216,7 +206,8 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
                 Spacer(Modifier.height(8.dp))
                 VerticalIosSlider(
                     value = brightness,
-                    onValueChange = { vm.setBrightness(it) },
+                    onValueChange = { /* визуал только локально */ },
+                    onValueChangeFinished = { vm.setBrightness(it) },
                     valueRange = 1f..100f,
                     modifier = Modifier
                         .width(36.dp)
@@ -259,10 +250,17 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
 private fun VerticalIosSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
+    onValueChangeFinished: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier = Modifier
 ) {
-    val fraction = (value - valueRange.start) / (valueRange.endInclusive - valueRange.start)
+    var localValue by remember { mutableFloatStateOf(value) }
+
+    LaunchedEffect(value) {
+        localValue = value
+    }
+
+    val fraction = (localValue - valueRange.start) / (valueRange.endInclusive - valueRange.start)
 
     Box(
         modifier = modifier
@@ -272,12 +270,17 @@ private fun VerticalIosSlider(
                 detectDragGestures(
                     onDragStart = { offset ->
                         val newFraction = 1f - (offset.y / size.height).coerceIn(0f, 1f)
-                        onValueChange(valueRange.start + newFraction * (valueRange.endInclusive - valueRange.start))
+                        localValue = valueRange.start + newFraction * (valueRange.endInclusive - valueRange.start)
+                        onValueChange(localValue)
                     },
                     onDrag = { change, _ ->
                         change.consume()
                         val newFraction = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
-                        onValueChange(valueRange.start + newFraction * (valueRange.endInclusive - valueRange.start))
+                        localValue = valueRange.start + newFraction * (valueRange.endInclusive - valueRange.start)
+                        onValueChange(localValue)
+                    },
+                    onDragEnd = {
+                        onValueChangeFinished(localValue)
                     }
                 )
             }
