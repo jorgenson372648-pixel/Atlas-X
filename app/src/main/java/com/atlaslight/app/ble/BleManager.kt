@@ -158,15 +158,19 @@ class BleManager(private val context: Context) {
     }
 
     fun setEffect(address: String, mode: Int) {
-        ElkProtocol.setEffectVariants(mode).take(3).forEachIndexed { index, cmd ->
+        ElkProtocol.setEffectVariants(mode).take(4).forEachIndexed { index, cmd ->
             if (index == 0) write(address, cmd)
-            else android.os.Handler(context.mainLooper).postDelayed({ write(address, cmd) }, index * 140L)
+            else android.os.Handler(context.mainLooper).postDelayed({ write(address, cmd) }, index * 150L)
         }
+        // После эффекта сразу отправляем скорость
+        android.os.Handler(context.mainLooper).postDelayed({
+            setEffectSpeed(address, 50)
+        }, 600)
         updateDevice(address) { it.copy(lastEffect = mode, isOn = true) }
     }
 
     fun setEffectSpeed(address: String, speed: Int) {
-        ElkProtocol.setEffectSpeedVariants(speed).take(2).forEachIndexed { index, cmd ->
+        ElkProtocol.setEffectSpeedVariants(speed).take(3).forEachIndexed { index, cmd ->
             if (index == 0) write(address, cmd)
             else android.os.Handler(context.mainLooper).postDelayed({ write(address, cmd) }, index * 120L)
         }
@@ -193,7 +197,6 @@ class BleManager(private val context: Context) {
         Log.d(tag, "Write ${data.toHex()} type=$preferredType → $ok")
 
         if (!ok) {
-            // Пробуем другой тип
             val fallback = if (preferredType == BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE)
                 BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
             else
@@ -268,7 +271,6 @@ class BleManager(private val context: Context) {
 
             writeCharMap[address] = writeChar
 
-            // Предпочитаем NO_RESPONSE если устройство поддерживает
             val props = writeChar.properties
             val preferred = if (props and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) {
                 BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
