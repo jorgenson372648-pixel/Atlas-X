@@ -1,10 +1,17 @@
 package com.atlaslight.app.ui
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -26,13 +33,19 @@ fun SplashScreen(onFinished: () -> Unit) {
             launch {
                 delay(i * 80L)
                 offsets[i].animateTo(
-                    0f,
-                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.6f,
+                        stiffness = 200f
+                    )
                 )
             }
             launch {
                 delay(i * 80L)
-                alphas[i].animateTo(1f, tween(400))
+                alphas[i].animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(400)
+                )
             }
         }
         delay(2000)
