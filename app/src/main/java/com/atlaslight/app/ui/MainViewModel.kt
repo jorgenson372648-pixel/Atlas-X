@@ -51,7 +51,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val g = (base.green * 255 * factor).toInt().coerceIn(0, 255)
         val b = (base.blue * 255 * factor).toInt().coerceIn(0, 255)
         ble.setColor(addr, r, g, b)
-        // На всякий случай пробуем и нативную яркость
         ble.setBrightness(addr, _brightness.value.toInt())
     }
 
