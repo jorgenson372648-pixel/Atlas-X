@@ -36,13 +36,17 @@ class MainActivity : ComponentActivity() {
         requestBlePermissions()
 
         setContent {
-            AtlasTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    MainScreen(viewModel)
-                }
-            }
+    var showSplash by remember { mutableStateOf(true) }
+
+    if (showSplash) {
+        SplashScreen(onFinished = { showSplash = false })
+    } else {
+        // Твой обычный AtlasTheme + MainScreen
+        AtlasTheme {
+            MainScreen(vm = viewModel)
         }
     }
+}
 
     private fun requestBlePermissions() {
         val permissions = mutableListOf<String>()
