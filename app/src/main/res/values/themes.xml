@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.AtlasLight" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.AtlasLight" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.AtlasLight.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0D0D12</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.AtlasLight</item>
+    </style>
 </resources>
