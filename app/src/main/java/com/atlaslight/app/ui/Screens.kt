@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -52,7 +51,6 @@ fun MainScreen(vm: MainViewModel) {
                     NavigationDrawerItem(icon = { Icon(Icons.Default.Settings, null) }, label = { Text("Настройки") }, selected = false, onClick = { }, modifier = Modifier.padding(horizontal = 12.dp))
                     NavigationDrawerItem(icon = { Icon(Icons.Default.Group, null) }, label = { Text("Группы драйверов") }, selected = false, onClick = { }, modifier = Modifier.padding(horizontal = 12.dp))
                     Spacer(Modifier.weight(1f))
-                    Box(Modifier.fillMaxWidth().height(120.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF4A1C2A), Color(0xFF6B2A3A)))))
                 }
             }
         }
@@ -141,6 +139,7 @@ private fun DeviceChip(device: LedDevice, selected: Boolean, onClick: () -> Unit
 private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
     val brightness by vm.brightness.collectAsState()
     val speed by vm.effectSpeed.collectAsState()
+    var isOn by remember { mutableStateOf(device.isOn) }
 
     val presets = listOf(
         Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFF0000FF),
@@ -155,33 +154,44 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
     )
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FilledTonalButton(onClick = { vm.power(true) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) { Text("On") }
-            FilledTonalButton(onClick = { vm.power(false) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) { Text("Off") }
+        // Одна кнопка On/Off
+        Button(
+            onClick = {
+                isOn = !isOn
+                vm.power(isOn)
+            },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Text(if (isOn) "On" else "Off", fontSize = 18.sp, fontWeight = FontWeight.Medium)
         }
 
         Spacer(Modifier.height(20.dp))
 
+        // Фиксированная область цветов + широкий ползунок
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(320.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .height(280.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            LazyColumn(
+            // Сетка цветов без скролла
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    .padding(end = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceEvenly,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                items(presets.chunked(2)) { row ->
+                presets.chunked(6).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { preset ->
                             Box(
                                 Modifier
-                                    .size(42.dp)
+                                    .size(36.dp)
                                     .clip(CircleShape)
                                     .background(preset)
                                     .border(0.5.dp, Color.White.copy(alpha = 0.25f), CircleShape)
@@ -198,20 +208,21 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
                 }
             }
 
+            // Широкий ползунок яркости
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.width(48.dp)
+                modifier = Modifier.width(64.dp)
             ) {
                 Text("${brightness.toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 VerticalIosSlider(
                     value = brightness,
-                    onValueChange = { /* визуал только локально */ },
+                    onValueChange = {},
                     onValueChangeFinished = { vm.setBrightness(it) },
                     valueRange = 1f..100f,
                     modifier = Modifier
-                        .width(36.dp)
-                        .height(260.dp)
+                        .width(48.dp)
+                        .height(240.dp)
                 )
             }
         }
@@ -264,7 +275,7 @@ private fun VerticalIosSlider(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
             .pointerInput(Unit) {
                 detectDragGestures(
