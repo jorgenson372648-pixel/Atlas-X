@@ -246,7 +246,6 @@ class BleManager(private val context: Context) {
 
             writeCharMap[address] = writeChar
 
-            // Синхронизация времени
             write(address, ElkProtocol.syncTime())
 
             _status.value = "Готово к управлению"
