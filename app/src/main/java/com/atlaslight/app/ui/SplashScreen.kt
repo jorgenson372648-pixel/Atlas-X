@@ -19,13 +19,13 @@ import kotlinx.coroutines.launch
 fun SplashScreen(onFinished: () -> Unit) {
     val letters = "Atlas X".toList()
 
-    val offsets = remember { letters.map { Animatable(80f) } }
+    val offsets = remember { letters.map { Animatable(120f) } }
     val alphas = remember { letters.map { Animatable(0f) } }
 
     LaunchedEffect(Unit) {
         letters.indices.forEach { i ->
             launch {
-                delay(i * 80L)
+                delay(i * 100L)
                 offsets[i].animateTo(
                     targetValue = 0f,
                     animationSpec = spring(
@@ -35,14 +35,14 @@ fun SplashScreen(onFinished: () -> Unit) {
                 )
             }
             launch {
-                delay(i * 80L)
+                delay(i * 100L)
                 alphas[i].animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(400)
+                    animationSpec = tween(500)
                 )
             }
         }
-        delay(1600)
+        delay(2200)
         onFinished()
     }
 
@@ -52,14 +52,17 @@ fun SplashScreen(onFinished: () -> Unit) {
             .background(Color(0xFF0D0D12)),
         contentAlignment = Alignment.Center
     ) {
-        Row {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             letters.forEachIndexed { index, char ->
                 Text(
                     text = char.toString(),
                     color = Color(0xFFE8D0D6),
-                    fontSize = 42.sp,
+                    fontSize = 48.sp,
                     fontWeight = FontWeight.Medium,
-                    letterSpacing = 2.sp,
+                    letterSpacing = 3.sp,
                     modifier = Modifier
                         .offset(y = offsets[index].value.dp)
                         .alpha(alphas[index].value)
