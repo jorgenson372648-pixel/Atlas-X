@@ -7,6 +7,7 @@ import com.atlaslight.app.ble.BleManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -19,8 +20,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _selectedAddress = MutableStateFlow<String?>(null)
     val selectedAddress: StateFlow<String?> = _selectedAddress.asStateFlow()
 
-    private val _selectedColor = MutableStateFlow(Color(1f, 0f, 0f))
-    val selectedColor: StateFlow<Color> = _selectedColor.asStateFlow()
+    // Per-device state
+    private val deviceBrightness = mutableMapOf<String, Float>()
+    private val deviceIsOn = mutableMapOf<String, Boolean>()
+    private val deviceColor = mutableMapOf<String, Color>()
 
     private val _brightness = MutableStateFlow(100f)
     val brightness: StateFlow<Float> = _brightness.asStateFlow()
@@ -28,8 +31,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _effectSpeed = MutableStateFlow(50f)
     val effectSpeed: StateFlow<Float> = _effectSpeed.asStateFlow()
 
+    private val _isOn = MutableStateFlow(true)
+    val isOn: StateFlow<Boolean> = _isOn.asStateFlow()
+
     fun selectDevice(address: String?) {
         _selectedAddress.value = address
+        if (address != null) {
+            _brightness.value = deviceBrightness[address] ?: 100f
+            _isOn.value = deviceIsOn[address] ?: true
+        }
     }
 
     fun startScan() = ble.startScan()
@@ -40,13 +50,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun power(on: Boolean) {
         val addr = _selectedAddress.value ?: return
+        deviceIsOn[addr] = on
+        _isOn.value = on
         ble.power(addr, on)
     }
 
     private fun sendCurrentColor() {
         val addr = _selectedAddress.value ?: return
         val factor = _brightness.value / 100f
-        val base = _selectedColor.value
+        val base = deviceColor[addr] ?: Color.Red
         val r = (base.red * 255 * factor).toInt().coerceIn(0, 255)
         val g = (base.green * 255 * factor).toInt().coerceIn(0, 255)
         val b = (base.blue * 255 * factor).toInt().coerceIn(0, 255)
@@ -55,12 +67,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setColor(color: Color) {
-        _selectedColor.value = color
+        val addr = _selectedAddress.value ?: return
+        deviceColor[addr] = color
         sendCurrentColor()
     }
 
     fun setBrightness(value: Float) {
-        _brightness.value = value.coerceIn(1f, 100f)
+        val addr = _selectedAddress.value ?: return
+        val v = value.coerceIn(1f, 100f)
+        deviceBrightness[addr] = v
+        _brightness.value = v
         sendCurrentColor()
     }
 
