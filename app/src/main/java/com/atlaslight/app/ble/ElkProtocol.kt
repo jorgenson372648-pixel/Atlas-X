@@ -4,49 +4,43 @@ object ElkProtocol {
     const val SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb"
     const val WRITE_UUID = "0000fff3-0000-1000-8000-00805f9b34fb"
 
-    // ========== POWER ON варианты ==========
     fun powerOnVariants(): List<ByteArray> = listOf(
         byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x04.toByte(), 0x01.toByte(), 0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
         byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x04.toByte(), 0xF0.toByte(), 0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
         byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0xFF.toByte(), 0x00.toByte(), 0x01.toByte(), 0x02.toByte(), 0x01.toByte(), 0xEF.toByte()),
-        byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x04.toByte(), 0xF0.toByte(), 0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0x01.toByte(), 0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
+        byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x04.toByte(), 0xF0.toByte(), 0x00.toByte(), 0x01.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
     )
 
-    // ========== POWER OFF варианты ==========
     fun powerOffVariants(): List<ByteArray> = listOf(
         byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x04.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
         byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x02.toByte(), 0x01.toByte(), 0xEF.toByte()),
         byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x04.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
     )
 
-    // ========== Цвет варианты ==========
     fun setColorVariants(r: Int, g: Int, b: Int): List<ByteArray> = listOf(
         byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x05.toByte(), 0x03.toByte(), r.toByte(), g.toByte(), b.toByte(), 0x10.toByte(), 0xEF.toByte()),
         byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x05.toByte(), 0x03.toByte(), r.toByte(), g.toByte(), b.toByte(), 0x00.toByte(), 0xEF.toByte()),
-        byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x05.toByte(), 0x03.toByte(), r.toByte(), g.toByte(), b.toByte(), 0x10.toByte(), 0xEF.toByte()),
-        byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x05.toByte(), 0x03.toByte(), r.toByte(), g.toByte(), b.toByte(), 0x00.toByte(), 0xEF.toByte())
+        byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x05.toByte(), 0x03.toByte(), r.toByte(), g.toByte(), b.toByte(), 0x10.toByte(), 0xEF.toByte())
     )
 
-    // ========== Яркость варианты ==========
     fun setBrightnessVariants(value: Int): List<ByteArray> {
         val v = value.coerceIn(1, 100).toByte()
         return listOf(
             byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x01.toByte(), v, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
             byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x01.toByte(), v, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x01.toByte(), v, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x01.toByte(), v, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte())
+            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x01.toByte(), v, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte())
         )
     }
 
-    // ========== Эффекты варианты ==========
+    // Расширенные варианты эффектов (mode 0..28 → 0x80+)
     fun setEffectVariants(mode: Int): List<ByteArray> {
         val m = (mode.coerceIn(0, 28) + 128).toByte()
         return listOf(
             byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), m, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
             byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
             byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x03.toByte(), m, 0x03.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x03.toByte(), m, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
+            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x03.toByte(), m, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m, 0x00.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
         )
     }
 
@@ -55,11 +49,11 @@ object ElkProtocol {
         return listOf(
             byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x02.toByte(), s, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
             byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x02.toByte(), s, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x02.toByte(), s, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte())
+            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x02.toByte(), s, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x02.toByte(), s, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
         )
     }
 
-    // Синхронизация времени
     fun syncTime(): ByteArray {
         val cal = java.util.Calendar.getInstance()
         return byteArrayOf(
