@@ -5,6 +5,8 @@ import android.bluetooth.*
 import android.bluetooth.le.*
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.atlaslight.app.data.LedDevice
 import com.atlaslight.app.data.detectType
@@ -37,6 +39,8 @@ class BleManager(private val context: Context) {
     private val gattMap = ConcurrentHashMap<String, BluetoothGatt>()
     private val writeCharMap = ConcurrentHashMap<String, BluetoothGattCharacteristic>()
     private val writeTypeMap = ConcurrentHashMap<String, Int>()
+
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -84,9 +88,7 @@ class BleManager(private val context: Context) {
 
         scanner?.startScan(null, settings, scanCallback)
 
-        android.os.Handler(context.mainLooper).postDelayed({
-            stopScan()
-        }, 12_000)
+        mainHandler.postDelayed({ stopScan() }, 12_000)
     }
 
     fun stopScan() {
@@ -132,56 +134,73 @@ class BleManager(private val context: Context) {
         gattMap.keys.toList().forEach { disconnect(it) }
     }
 
+    // ========== Команды с подробным логированием и паузами ==========
+
     fun power(address: String, on: Boolean) {
         val variants = if (on) ElkProtocol.powerOnVariants() else ElkProtocol.powerOffVariants()
-        variants.take(3).forEachIndexed { index, cmd ->
-            if (index == 0) write(address, cmd)
-            else android.os.Handler(context.mainLooper).postDelayed({ write(address, cmd) }, index * 140L)
+        val action = if (on) "Power ON" else "Power OFF"
+
+        variants.forEachIndexed { index, cmd ->
+            mainHandler.postDelayed({
+                Log.i(tag, "$action variant ${index + 1}/${variants.size} → ${cmd.toHex()}")
+                write(address, cmd)
+            }, index * 600L)
         }
         updateDevice(address) { it.copy(isOn = on) }
     }
 
     fun setColor(address: String, r: Int, g: Int, b: Int) {
-        ElkProtocol.setColorVariants(r, g, b).take(3).forEachIndexed { index, cmd ->
-            if (index == 0) write(address, cmd)
-            else android.os.Handler(context.mainLooper).postDelayed({ write(address, cmd) }, index * 120L)
+        val variants = ElkProtocol.setColorVariants(r, g, b)
+        variants.forEachIndexed { index, cmd ->
+            mainHandler.postDelayed({
+                Log.i(tag, "Color RGB($r,$g,$b) variant ${index + 1}/${variants.size} → ${cmd.toHex()}")
+                write(address, cmd)
+            }, index * 500L)
         }
         updateDevice(address) { it.copy(red = r, green = g, blue = b, isOn = true) }
     }
 
     fun setBrightness(address: String, level: Int) {
-        ElkProtocol.setBrightnessVariants(level).take(2).forEachIndexed { index, cmd ->
-            if (index == 0) write(address, cmd)
-            else android.os.Handler(context.mainLooper).postDelayed({ write(address, cmd) }, index * 140L)
+        val variants = ElkProtocol.setBrightnessVariants(level)
+        variants.forEachIndexed { index, cmd ->
+            mainHandler.postDelayed({
+                Log.i(tag, "Brightness $level variant ${index + 1}/${variants.size} → ${cmd.toHex()}")
+                write(address, cmd)
+            }, index * 500L)
         }
         updateDevice(address) { it.copy(brightness = level) }
     }
 
     fun setEffect(address: String, mode: Int) {
-    power(address, true)
+        // Сначала включаем питание (если было выключено)
+        power(address, true)
 
-    android.os.Handler(context.mainLooper).postDelayed({
-        ElkProtocol.setEffectVariants(mode).forEachIndexed { index, cmd ->
-            android.os.Handler(context.mainLooper).postDelayed({
-                write(address, cmd)
-            }, index * 200L)
-        }
-        android.os.Handler(context.mainLooper).postDelayed({
-            setEffectSpeed(address, 50)
-        }, 1400)
-    }, 400)
+        // Через 800 мс начинаем слать варианты эффекта с большими паузами
+        mainHandler.postDelayed({
+            val variants = ElkProtocol.setEffectVariants(mode)
+            variants.forEachIndexed { index, cmd ->
+                mainHandler.postDelayed({
+                    Log.i(tag, "Effect mode=$mode variant ${index + 1}/${variants.size} → ${cmd.toHex()}")
+                    write(address, cmd)
+                }, index * 800L)
+            }
+        }, 800)
 
-    updateDevice(address) { it.copy(lastEffect = mode, isOn = true) }
-}
+        updateDevice(address) { it.copy(lastEffect = mode, isOn = true) }
+    }
 
     fun setEffectSpeed(address: String, speed: Int) {
-        ElkProtocol.setEffectSpeedVariants(speed).take(3).forEachIndexed { index, cmd ->
-            if (index == 0) write(address, cmd)
-            else android.os.Handler(context.mainLooper).postDelayed({ write(address, cmd) }, index * 120L)
+        val variants = ElkProtocol.setEffectSpeedVariants(speed)
+        variants.forEachIndexed { index, cmd ->
+            mainHandler.postDelayed({
+                Log.i(tag, "Effect speed=$speed variant ${index + 1}/${variants.size} → ${cmd.toHex()}")
+                write(address, cmd)
+            }, index * 600L)
         }
     }
 
     fun sendRaw(address: String, bytes: ByteArray) {
+        Log.i(tag, "RAW → ${bytes.toHex()}")
         write(address, bytes)
     }
 
@@ -239,7 +258,7 @@ class BleManager(private val context: Context) {
                     Log.i(tag, "Connected $address")
                     _status.value = "Подключено, ищем сервисы…"
                     updateDevice(address) { it.copy(isConnected = true) }
-                    android.os.Handler(context.mainLooper).postDelayed({
+                    mainHandler.postDelayed({
                         gatt.discoverServices()
                     }, 600)
                 }
@@ -285,7 +304,7 @@ class BleManager(private val context: Context) {
             writeTypeMap[address] = preferred
             Log.i(tag, "Write type for $address = $preferred")
 
-            android.os.Handler(context.mainLooper).postDelayed({
+            mainHandler.postDelayed({
                 write(address, ElkProtocol.syncTime())
             }, 200)
 
