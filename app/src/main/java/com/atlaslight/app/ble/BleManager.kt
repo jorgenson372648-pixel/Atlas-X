@@ -51,6 +51,17 @@ class BleManager(private val context: Context) {
 
             if (name.isBlank()) return
 
+            val upper = name.uppercase()
+
+            // Фильтр под твои контроллеры
+            val isTarget = upper.contains("ELK") ||
+                    upper.contains("BLEDDM") ||
+                    upper.contains("BLEDOB") ||
+                    upper.contains("BLEDOM") ||
+                    upper.contains("LED")
+
+            if (!isTarget) return
+
             Log.d(tag, "Found: " + name + " (" + address + ")")
 
             _devices.update { list ->
