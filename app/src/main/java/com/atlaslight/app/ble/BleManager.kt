@@ -51,23 +51,6 @@ class BleManager(private val context: Context) {
 
             if (name.isBlank()) return
 
-            val upper = name.uppercase()
-
-            val isLedController = upper.contains("ELK") ||
-                    upper.contains("MELK") ||
-                    upper.contains("LED") ||
-                    upper.contains("BLEDOM") ||
-                    upper.contains("BLEDOB") ||
-                    upper.contains("BLEDDM") ||
-                    upper.contains("RGB") ||
-                    upper.contains("CCT") ||
-                    upper.contains("LIGHT") ||
-                    upper.contains("LAMP") ||
-                    upper.startsWith("BT") ||
-                    upper.contains("BLE")
-
-            if (!isLedController) return
-
             Log.d(tag, "Found: " + name + " (" + address + ")")
 
             _devices.update { list ->
@@ -104,7 +87,7 @@ class BleManager(private val context: Context) {
 
         scanner?.startScan(null, settings, scanCallback)
 
-        mainHandler.postDelayed({ stopScan() }, 15_000)
+        mainHandler.postDelayed({ stopScan() }, 20_000)
     }
 
     fun stopScan() {
