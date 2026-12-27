@@ -131,6 +131,9 @@ private fun DeviceChip(device: LedDevice, selected: Boolean, onClick: () -> Unit
                 Spacer(Modifier.width(6.dp))
                 Text(if (device.isConnected) "Online" else "Offline", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (device.isConnected) {
+                Text(device.typeLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
         }
     }
 }
@@ -140,8 +143,8 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
     val brightness by vm.brightness.collectAsState()
     val speed by vm.effectSpeed.collectAsState()
     val isOn by vm.isOn.collectAsState()
+    val caps = device.capabilities
 
-    // Больше оттенков, равномерная сетка
     val presets = listOf(
         Color(0xFFFF0000), Color(0xFFFF4400), Color(0xFFFF8800), Color(0xFFFFCC00), Color(0xFFFFFF00), Color(0xFFCCFF00),
         Color(0xFF88FF00), Color(0xFF44FF00), Color(0xFF00FF00), Color(0xFF00FF44), Color(0xFF00FF88), Color(0xFF00FFCC),
@@ -163,92 +166,92 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
 
         Spacer(Modifier.height(16.dp))
 
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(260.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Равномерная сетка без скролла
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceEvenly,
-                horizontalAlignment = Alignment.CenterHorizontally
+        if (caps.supportsBrightness) {
+            Row(
+                Modifier.fillMaxWidth().height(if (caps.supportsRGB) 260.dp else 180.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                presets.chunked(6).forEach { row ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                if (caps.supportsRGB) {
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.SpaceEvenly,
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        row.forEach { preset ->
-                            Box(
-                                Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(preset)
-                                    .border(0.5.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-                                    .clickable {
-                                        vm.applyPresetColor(
-                                            (preset.red * 255).toInt(),
-                                            (preset.green * 255).toInt(),
-                                            (preset.blue * 255).toInt()
-                                        )
-                                    }
-                            )
+                        presets.chunked(6).forEach { row ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                row.forEach { preset ->
+                                    Box(
+                                        Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(preset)
+                                            .border(0.5.dp, Color.White.copy(alpha = 0.2f), CircleShape)
+                                            .clickable {
+                                                vm.applyPresetColor(
+                                                    (preset.red * 255).toInt(),
+                                                    (preset.green * 255).toInt(),
+                                                    (preset.blue * 255).toInt()
+                                                )
+                                            }
+                                    )
+                                }
+                            }
                         }
                     }
+                } else if (caps.supportsCCT) {
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("CCT (тёплый / холодный)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.width(72.dp)
+                ) {
+                    Text("${brightness.toInt()}%", style = MaterialTheme.typography.labelMedium)
+                    Spacer(Modifier.height(4.dp))
+                    VerticalIosSlider(
+                        value = brightness,
+                        onValueChange = {},
+                        onValueChangeFinished = { vm.setBrightness(it) },
+                        valueRange = 1f..100f,
+                        modifier = Modifier.width(56.dp).height(if (caps.supportsRGB) 220.dp else 140.dp)
+                    )
                 }
             }
+        }
 
-            // Более широкий ползунок
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.width(72.dp)
-            ) {
-                Text("${brightness.toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(4.dp))
-                VerticalIosSlider(
-                    value = brightness,
-                    onValueChange = {},
-                    onValueChangeFinished = { vm.setBrightness(it) },
-                    valueRange = 1f..100f,
-                    modifier = Modifier
-                        .width(56.dp)
-                        .height(220.dp)
-                )
+        if (caps.supportsEffects) {
+            Spacer(Modifier.height(12.dp))
+            Text("Effects", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(6.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(ElkProtocol.EFFECT_PRESETS) { preset ->
+                    FilterChip(
+                        selected = device.lastEffect == preset.mode,
+                        onClick = { vm.setEffect(preset.mode) },
+                        label = { Text(preset.name) }
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-
-        Text("Effects", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(6.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(ElkProtocol.EFFECT_PRESETS) { preset ->
-                FilterChip(
-                    selected = device.lastEffect == preset.mode,
-                    onClick = { vm.setEffect(preset.mode) },
-                    label = { Text(preset.name, style = MaterialTheme.typography.labelMedium) }
-                )
-            }
-        }
-
-        Spacer(Modifier.height(6.dp))
-        Text("Speed  ${speed.toInt()}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Slider(
-            value = speed,
-            onValueChange = { vm.setEffectSpeed(it) },
-            valueRange = 0f..100f,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        if (caps.supportsSpeed && caps.supportsEffects) {
+            Spacer(Modifier.height(12.dp))
+            Text("Speed: ${speed.toInt()}", style = MaterialTheme.typography.labelMedium)
+            Slider(
+                value = speed,
+                onValueChange = { vm.setEffectSpeed(it) },
+                valueRange = 0f..100f
             )
-        )
+        }
     }
 }
 
@@ -260,50 +263,56 @@ private fun VerticalIosSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier = Modifier
 ) {
-    var localValue by remember { mutableFloatStateOf(value) }
-
-    LaunchedEffect(value) {
-        localValue = value
-    }
-
-    val fraction = (localValue - valueRange.start) / (valueRange.endInclusive - valueRange.start)
+    var currentValue by remember(value) { mutableStateOf(value) }
+    var isDragging by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .pointerInput(Unit) {
                 detectDragGestures(
-                    onDragStart = { offset ->
-                        val newFraction = 1f - (offset.y / size.height).coerceIn(0f, 1f)
-                        localValue = valueRange.start + newFraction * (valueRange.endInclusive - valueRange.start)
-                        onValueChange(localValue)
+                    onDragStart = { isDragging = true },
+                    onDragEnd = {
+                        isDragging = false
+                        onValueChangeFinished(currentValue)
+                    },
+                    onDragCancel = {
+                        isDragging = false
+                        onValueChangeFinished(currentValue)
                     },
                     onDrag = { change, _ ->
                         change.consume()
-                        val newFraction = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
-                        localValue = valueRange.start + newFraction * (valueRange.endInclusive - valueRange.start)
-                        onValueChange(localValue)
-                    },
-                    onDragEnd = {
-                        onValueChangeFinished(localValue)
+                        val height = size.height
+                        val y = change.position.y.coerceIn(0f, height.toFloat())
+                        val fraction = 1f - (y / height)
+                        val newValue = valueRange.start + fraction * (valueRange.endInclusive - valueRange.start)
+                        currentValue = newValue.coerceIn(valueRange)
+                        onValueChange(currentValue)
                     }
                 )
             }
     ) {
+        val fraction = ((currentValue - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
+
         Box(
-            Modifier
+            modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(fraction)
                 .align(Alignment.BottomCenter)
                 .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                            MaterialTheme.colorScheme.primary
-                        )
-                    )
+                    if (isDragging) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
                 )
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .align(Alignment.BottomCenter)
+                .offset(y = (-size.height * fraction).dp)
+                .background(Color.White.copy(alpha = 0.95f), RoundedCornerShape(3.dp))
         )
     }
 }
