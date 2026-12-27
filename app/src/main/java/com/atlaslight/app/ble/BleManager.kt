@@ -53,7 +53,6 @@ class BleManager(private val context: Context) {
 
             val upper = name.uppercase()
 
-            // Более мягкий фильтр — ловим почти все LED-контроллеры
             val isLedController = upper.contains("ELK") ||
                     upper.contains("MELK") ||
                     upper.contains("LED") ||
