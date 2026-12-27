@@ -45,14 +45,13 @@ class BleManager(private val context: Context) {
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val device = result.device ?: return
-            val name = result.scanRecord?.deviceName ?: device.name ?: return
             val address = device.address
+            val name = result.scanRecord?.deviceName ?: device.name ?: "Unknown"
 
-            val upper = name.uppercase()
-            if (!upper.contains("ELK") && !upper.contains("MELK") &&
-                !upper.contains("LED") && !upper.contains("BLEDOM") &&
-                !upper.contains("BLEDOB") && !upper.contains("BLEDDM")
-            ) return
+            // Пропускаем полностью безымянные устройства без нормального имени
+            if (name.isBlank() || name == "Unknown") return
+
+            Log.d(tag, "Found: $name ($address) RSSI=${result.rssi}")
 
             _devices.update { list ->
                 if (list.any { it.address == address }) list
@@ -80,15 +79,16 @@ class BleManager(private val context: Context) {
 
         _devices.value = emptyList()
         _isScanning.value = true
-        _status.value = "Сканирование…"
+        _status.value = "Сканирование всех устройств…"
 
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .setReportDelay(0)
             .build()
 
         scanner?.startScan(null, settings, scanCallback)
 
-        mainHandler.postDelayed({ stopScan() }, 12_000)
+        mainHandler.postDelayed({ stopScan() }, 20_000)
     }
 
     fun stopScan() {
@@ -134,8 +134,6 @@ class BleManager(private val context: Context) {
         gattMap.keys.toList().forEach { disconnect(it) }
     }
 
-    // ========== Команды с подробным логированием и паузами ==========
-
     fun power(address: String, on: Boolean) {
         val variants = if (on) ElkProtocol.powerOnVariants() else ElkProtocol.powerOffVariants()
         val action = if (on) "Power ON" else "Power OFF"
@@ -172,10 +170,8 @@ class BleManager(private val context: Context) {
     }
 
     fun setEffect(address: String, mode: Int) {
-        // Сначала включаем питание (если было выключено)
         power(address, true)
 
-        // Через 800 мс начинаем слать варианты эффекта с большими паузами
         mainHandler.postDelayed({
             val variants = ElkProtocol.setEffectVariants(mode)
             variants.forEachIndexed { index, cmd ->
@@ -279,17 +275,37 @@ class BleManager(private val context: Context) {
                 _status.value = "Ошибка discovery: $status"
                 return
             }
+
             val address = gatt.device.address
-            val service = gatt.getService(UUID.fromString(ElkProtocol.SERVICE_UUID))
-            val writeChar = service?.getCharacteristic(UUID.fromString(ElkProtocol.WRITE_UUID))
-                ?: gatt.services.flatMap { it.characteristics }
-                    .firstOrNull {
-                        it.uuid.toString().contains("fff3", ignoreCase = true) ||
-                        it.uuid.toString().contains("ffe1", ignoreCase = true)
+            Log.i(tag, "Services discovered for $address, total services: ${gatt.services.size}")
+
+            // Ищем характеристику записи более широко
+            var writeChar: BluetoothGattCharacteristic? = null
+
+            // 1. Сначала пробуем известные UUID ELK
+            val elkService = gatt.getService(UUID.fromString(ElkProtocol.SERVICE_UUID))
+            writeChar = elkService?.getCharacteristic(UUID.fromString(ElkProtocol.WRITE_UUID))
+
+            // 2. Если не нашли — ищем любую характеристику с write
+            if (writeChar == null) {
+                for (service in gatt.services) {
+                    for (char in service.characteristics) {
+                        val props = char.properties
+                        if (props and BluetoothGattCharacteristic.PROPERTY_WRITE != 0 ||
+                            props and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0
+                        ) {
+                            writeChar = char
+                            Log.i(tag, "Found write char: ${char.uuid}")
+                            break
+                        }
                     }
+                    if (writeChar != null) break
+                }
+            }
 
             if (writeChar == null) {
                 _status.value = "Характеристика записи не найдена"
+                Log.w(tag, "No writable characteristic found for $address")
                 return
             }
 
@@ -302,11 +318,7 @@ class BleManager(private val context: Context) {
                 BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
             }
             writeTypeMap[address] = preferred
-            Log.i(tag, "Write type for $address = $preferred")
-
-            mainHandler.postDelayed({
-                write(address, ElkProtocol.syncTime())
-            }, 200)
+            Log.i(tag, "Using write char ${writeChar.uuid} type=$preferred")
 
             _status.value = "Готово к управлению"
         }
