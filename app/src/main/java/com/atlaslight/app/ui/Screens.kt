@@ -139,27 +139,20 @@ private fun DeviceChip(device: LedDevice, selected: Boolean, onClick: () -> Unit
 private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
     val brightness by vm.brightness.collectAsState()
     val speed by vm.effectSpeed.collectAsState()
-    var isOn by remember { mutableStateOf(device.isOn) }
+    val isOn by vm.isOn.collectAsState()
 
+    // Больше оттенков, равномерная сетка
     val presets = listOf(
-        Color(0xFFFF0000), Color(0xFF00FF00), Color(0xFF0000FF),
-        Color(0xFFFFFF00), Color(0xFF00FFFF), Color(0xFFFF00FF),
-        Color(0xFFFFFFFF), Color(0xFFFF8800),
-        Color(0xFFFF4444), Color(0xFFCC0000), Color(0xFF880000),
-        Color(0xFF44FF44), Color(0xFF00CC00), Color(0xFF008800),
-        Color(0xFF4444FF), Color(0xFF0000CC), Color(0xFF000088),
-        Color(0xFFFFAA00), Color(0xFFFF5500), Color(0xFFAA00FF),
-        Color(0xFF00AAFF), Color(0xFF88FF88), Color(0xFFFF88AA),
-        Color(0xFFCCCCCC), Color(0xFF888888), Color(0xFF444444)
+        Color(0xFFFF0000), Color(0xFFFF4400), Color(0xFFFF8800), Color(0xFFFFCC00), Color(0xFFFFFF00), Color(0xFFCCFF00),
+        Color(0xFF88FF00), Color(0xFF44FF00), Color(0xFF00FF00), Color(0xFF00FF44), Color(0xFF00FF88), Color(0xFF00FFCC),
+        Color(0xFF00FFFF), Color(0xFF00CCFF), Color(0xFF0088FF), Color(0xFF0044FF), Color(0xFF0000FF), Color(0xFF4400FF),
+        Color(0xFF8800FF), Color(0xFFCC00FF), Color(0xFFFF00FF), Color(0xFFFF00CC), Color(0xFFFF0088), Color(0xFFFF0044),
+        Color(0xFFFFFFFF), Color(0xFFCCCCCC), Color(0xFF999999), Color(0xFF666666), Color(0xFF333333), Color(0xFF000000)
     )
 
     Column(Modifier.fillMaxSize()) {
-        // Одна кнопка On/Off
         Button(
-            onClick = {
-                isOn = !isOn
-                vm.power(isOn)
-            },
+            onClick = { vm.power(!isOn) },
             modifier = Modifier.fillMaxWidth().height(52.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
@@ -168,17 +161,16 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
             Text(if (isOn) "On" else "Off", fontSize = 18.sp, fontWeight = FontWeight.Medium)
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
 
-        // Фиксированная область цветов + широкий ползунок
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(280.dp),
+                .height(260.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Сетка цветов без скролла
+            // Равномерная сетка без скролла
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -187,14 +179,17 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 presets.chunked(6).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
                         row.forEach { preset ->
                             Box(
                                 Modifier
-                                    .size(36.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape)
                                     .background(preset)
-                                    .border(0.5.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                                    .border(0.5.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                                     .clickable {
                                         vm.applyPresetColor(
                                             (preset.red * 255).toInt(),
@@ -208,29 +203,29 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
                 }
             }
 
-            // Широкий ползунок яркости
+            // Более широкий ползунок
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.width(64.dp)
+                modifier = Modifier.width(72.dp)
             ) {
                 Text("${brightness.toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
                 VerticalIosSlider(
                     value = brightness,
                     onValueChange = {},
                     onValueChangeFinished = { vm.setBrightness(it) },
                     valueRange = 1f..100f,
                     modifier = Modifier
-                        .width(48.dp)
-                        .height(240.dp)
+                        .width(56.dp)
+                        .height(220.dp)
                 )
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         Text("Effects", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(ElkProtocol.EFFECT_PRESETS) { preset ->
                 FilterChip(
@@ -241,7 +236,7 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text("Speed  ${speed.toInt()}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Slider(
             value = speed,
@@ -275,7 +270,7 @@ private fun VerticalIosSlider(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
             .pointerInput(Unit) {
                 detectDragGestures(
