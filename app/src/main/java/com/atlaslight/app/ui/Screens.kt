@@ -1,5 +1,9 @@
 package com.atlaslight.app.ui
 
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,13 +24,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.atlaslight.app.ble.ElkProtocol
 import com.atlaslight.app.data.LedDevice
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -213,7 +221,7 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(72.dp)
+                    modifier = Modifier.width(80.dp)
                 ) {
                     Text("${brightness.toInt()}%", style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(4.dp))
@@ -221,8 +229,9 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
                         value = brightness,
                         onValueChange = {},
                         onValueChangeFinished = { vm.setBrightness(it) },
-                        valueRange = 1f..100f,
-                        modifier = Modifier.width(56.dp).height(if (caps.supportsRGB) 220.dp else 140.dp)
+                        valueRange = 5f..100f,
+                        steps = 19,
+                        modifier = Modifier.width(64.dp).height(if (caps.supportsRGB) 220.dp else 140.dp)
                     )
                 }
             }
@@ -261,10 +270,25 @@ private fun VerticalIosSlider(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int = 0,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     var currentValue by remember(value) { mutableStateOf(value) }
     var isDragging by remember { mutableStateOf(false) }
+    var lastSnapped by remember { mutableStateOf(value) }
+
+    fun performHaptic() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vibrator = (context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+                vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
+            } else {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        } catch (_: Exception) {}
+    }
 
     BoxWithConstraints(
         modifier = modifier
@@ -286,8 +310,19 @@ private fun VerticalIosSlider(
                         val height = size.height
                         val y = change.position.y.coerceIn(0f, height.toFloat())
                         val fraction = 1f - (y / height)
-                        val newValue = valueRange.start + fraction * (valueRange.endInclusive - valueRange.start)
-                        currentValue = newValue.coerceIn(valueRange)
+                        var newValue = valueRange.start + fraction * (valueRange.endInclusive - valueRange.start)
+
+                        if (steps > 0) {
+                            val stepSize = (valueRange.endInclusive - valueRange.start) / (steps + 1)
+                            val snapped = (newValue / stepSize).roundToInt() * stepSize
+                            newValue = snapped.coerceIn(valueRange)
+                            if (newValue != lastSnapped) {
+                                lastSnapped = newValue
+                                performHaptic()
+                            }
+                        }
+
+                        currentValue = newValue
                         onValueChange(currentValue)
                     }
                 )
