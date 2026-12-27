@@ -49,13 +49,27 @@ class BleManager(private val context: Context) {
             val name = result.scanRecord?.deviceName ?: device.name ?: return
             val address = device.address
 
+            if (name.isBlank()) return
+
             val upper = name.uppercase()
-            if (!upper.contains("ELK") && !upper.contains("MELK") &&
-                !upper.contains("LED") && !upper.contains("BLEDOM") &&
-                !upper.contains("BLEDOB") && !upper.contains("BLEDDM") &&
-                !upper.contains("LIGHT") && !upper.contains("LAMP") &&
-                !upper.contains("RGB") && !upper.contains("CCT")
-            ) return
+
+            // Более мягкий фильтр — ловим почти все LED-контроллеры
+            val isLedController = upper.contains("ELK") ||
+                    upper.contains("MELK") ||
+                    upper.contains("LED") ||
+                    upper.contains("BLEDOM") ||
+                    upper.contains("BLEDOB") ||
+                    upper.contains("BLEDDM") ||
+                    upper.contains("RGB") ||
+                    upper.contains("CCT") ||
+                    upper.contains("LIGHT") ||
+                    upper.contains("LAMP") ||
+                    upper.startsWith("BT") ||
+                    upper.contains("BLE")
+
+            if (!isLedController) return
+
+            Log.d(tag, "Found: $name ($address)")
 
             _devices.update { list ->
                 if (list.any { it.address == address }) list
@@ -91,7 +105,7 @@ class BleManager(private val context: Context) {
 
         scanner?.startScan(null, settings, scanCallback)
 
-        mainHandler.postDelayed({ stopScan() }, 12_000)
+        mainHandler.postDelayed({ stopScan() }, 15_000)
     }
 
     fun stopScan() {
@@ -141,7 +155,7 @@ class BleManager(private val context: Context) {
         val variants = if (on) ElkProtocol.powerOnVariants() else ElkProtocol.powerOffVariants()
         variants.forEachIndexed { index, cmd ->
             mainHandler.postDelayed({
-                Log.i(tag, "Power ${if (on) "ON" else "OFF"} variant ${index + 1} → ${cmd.toHex()}")
+                Log.i(tag, "Power \( {if (on) "ON" else "OFF"} v \){index + 1} → ${cmd.toHex()}")
                 write(address, cmd)
             }, index * 500L)
         }
@@ -151,7 +165,7 @@ class BleManager(private val context: Context) {
     fun setColor(address: String, r: Int, g: Int, b: Int) {
         ElkProtocol.setColorVariants(r, g, b).forEachIndexed { index, cmd ->
             mainHandler.postDelayed({
-                Log.i(tag, "Color variant ${index + 1} → ${cmd.toHex()}")
+                Log.i(tag, "Color v${index + 1} → ${cmd.toHex()}")
                 write(address, cmd)
             }, index * 400L)
         }
@@ -161,7 +175,7 @@ class BleManager(private val context: Context) {
     fun setBrightness(address: String, level: Int) {
         ElkProtocol.setBrightnessVariants(level).forEachIndexed { index, cmd ->
             mainHandler.postDelayed({
-                Log.i(tag, "Brightness variant ${index + 1} → ${cmd.toHex()}")
+                Log.i(tag, "Brightness v${index + 1} → ${cmd.toHex()}")
                 write(address, cmd)
             }, index * 400L)
         }
@@ -173,7 +187,7 @@ class BleManager(private val context: Context) {
         mainHandler.postDelayed({
             ElkProtocol.setEffectVariants(mode).forEachIndexed { index, cmd ->
                 mainHandler.postDelayed({
-                    Log.i(tag, "Effect $mode variant ${index + 1} → ${cmd.toHex()}")
+                    Log.i(tag, "Effect \( mode v \){index + 1} → ${cmd.toHex()}")
                     write(address, cmd)
                 }, index * 600L)
             }
@@ -184,7 +198,7 @@ class BleManager(private val context: Context) {
     fun setEffectSpeed(address: String, speed: Int) {
         ElkProtocol.setEffectSpeedVariants(speed).forEachIndexed { index, cmd ->
             mainHandler.postDelayed({
-                Log.i(tag, "Speed variant ${index + 1} → ${cmd.toHex()}")
+                Log.i(tag, "Speed v${index + 1} → ${cmd.toHex()}")
                 write(address, cmd)
             }, index * 400L)
         }
@@ -201,7 +215,6 @@ class BleManager(private val context: Context) {
         char.value = data
         char.writeType = preferredType
         val ok = gatt?.writeCharacteristic(char) ?: false
-        Log.d(tag, "Write ${data.toHex()} → $ok")
         if (!ok) {
             char.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
             gatt?.writeCharacteristic(char)
@@ -218,19 +231,16 @@ class BleManager(private val context: Context) {
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
             val address = gatt.device.address
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                Log.e(tag, "Connection error $status for $address")
                 gatt.close()
                 gattMap.remove(address)
                 return
             }
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
-                    Log.i(tag, "Connected $address")
                     updateDevice(address) { it.copy(isConnected = true) }
                     mainHandler.postDelayed({ gatt.discoverServices() }, 600)
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
-                    Log.i(tag, "Disconnected $address")
                     updateDevice(address) { it.copy(isConnected = false) }
                     gatt.close()
                     gattMap.remove(address)
@@ -263,10 +273,7 @@ class BleManager(private val context: Context) {
                 }
             }
 
-            if (writeChar == null) {
-                Log.w(tag, "No write characteristic for $address")
-                return
-            }
+            if (writeChar == null) return
 
             writeCharMap[address] = writeChar
             val props = writeChar.properties
