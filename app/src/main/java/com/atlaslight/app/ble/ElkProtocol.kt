@@ -32,15 +32,27 @@ object ElkProtocol {
         )
     }
 
-    // Расширенные варианты эффектов (mode 0..28 → 0x80+)
+    // Расширенные варианты эффектов
     fun setEffectVariants(mode: Int): List<ByteArray> {
-        val m = (mode.coerceIn(0, 28) + 128).toByte()
+        val m = mode.coerceIn(0, 28)
+        val m128 = (m + 128).toByte()
+        val mPlain = m.toByte()
+
         return listOf(
-            byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), m, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x03.toByte(), m, 0x03.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x03.toByte(), m, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m, 0x00.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
+            // Классические с +128
+            byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+
+            // Без +128
+            byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), mPlain, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), mPlain, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x03.toByte(), mPlain, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
+
+            // Альтернативные заголовки
+            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0x03.toByte(), m128, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), m128, 0x00.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
         )
     }
 
@@ -50,7 +62,8 @@ object ElkProtocol {
             byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x02.toByte(), s, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
             byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x02.toByte(), s, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
             byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x02.toByte(), s, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x02.toByte(), s, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
+            byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x02.toByte(), s, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
+            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x02.toByte(), s, 0x00.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
         )
     }
 
