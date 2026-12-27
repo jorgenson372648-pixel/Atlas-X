@@ -158,7 +158,6 @@ class BleManager(private val context: Context) {
     }
 
     fun setEffect(address: String, mode: Int) {
-    // Сначала убеждаемся что лента включена
     power(address, true)
 
     android.os.Handler(context.mainLooper).postDelayed({
@@ -167,18 +166,11 @@ class BleManager(private val context: Context) {
                 write(address, cmd)
             }, index * 200L)
         }
-        // Скорость после режима
         android.os.Handler(context.mainLooper).postDelayed({
             setEffectSpeed(address, 50)
-        }, 1200)
-    }, 300)
+        }, 1400)
+    }, 400)
 
-    updateDevice(address) { it.copy(lastEffect = mode, isOn = true) }
-}
-    // Скорость после всех попыток режима
-    android.os.Handler(context.mainLooper).postDelayed({
-        setEffectSpeed(address, 50)
-    }, 180L * ElkProtocol.setEffectVariants(mode).size + 200)
     updateDevice(address) { it.copy(lastEffect = mode, isOn = true) }
 }
 
