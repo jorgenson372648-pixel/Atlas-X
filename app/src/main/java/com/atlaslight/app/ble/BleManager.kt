@@ -177,17 +177,25 @@ class BleManager(private val context: Context) {
     }
 
     fun setEffect(address: String, mode: Int) {
-        power(address, true)
+    // Сначала гарантированно включаем ленту
+    power(address, true)
+
+    mainHandler.postDelayed({
+        ElkProtocol.setEffectVariants(mode).forEachIndexed { index, cmd ->
+            mainHandler.postDelayed({
+                Log.i(tag, "Effect $mode v${index + 1} -> ${cmd.toHex()}")
+                write(address, cmd)
+            }, index * 350L)
+        }
+
+        // Скорость после всех попыток режима
         mainHandler.postDelayed({
-            ElkProtocol.setEffectVariants(mode).forEachIndexed { index, cmd ->
-                mainHandler.postDelayed({
-                    Log.i(tag, "Effect " + mode + " v" + (index + 1) + " -> " + cmd.toHex())
-                    write(address, cmd)
-                }, index * 600L)
-            }
-        }, 600)
-        updateDevice(address) { it.copy(lastEffect = mode, isOn = true) }
-    }
+            setEffectSpeed(address, 50)
+        }, 350L * ElkProtocol.setEffectVariants(mode).size + 400)
+    }, 500)
+
+    updateDevice(address) { it.copy(lastEffect = mode, isOn = true) }
+}
 
     fun setEffectSpeed(address: String, speed: Int) {
         ElkProtocol.setEffectSpeedVariants(speed).forEachIndexed { index, cmd ->
