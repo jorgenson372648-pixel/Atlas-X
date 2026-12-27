@@ -18,25 +18,24 @@ import kotlinx.coroutines.launch
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
     val letters = "Atlas X".toList()
-    val offsets = remember { letters.map { Animatable(100f) } }
+    val offsets = remember { letters.map { Animatable(80f) } }
     val alphas = remember { letters.map { Animatable(0f) } }
-    var animationDone by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         letters.indices.forEach { i ->
             launch {
-                delay(i * 90L)
-                offsets[i].animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+                delay(i * 80L)
+                offsets[i].animateTo(
+                    0f,
+                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+                )
             }
             launch {
-                delay(i * 90L)
-                alphas[i].animateTo(1f, tween(450))
+                delay(i * 80L)
+                alphas[i].animateTo(1f, tween(400))
             }
         }
-        delay(1800)
-        animationDone = true
-        // Держим статичное название ещё немного
-        delay(800)
+        delay(2000)
         onFinished()
     }
 
@@ -51,12 +50,12 @@ fun SplashScreen(onFinished: () -> Unit) {
                 Text(
                     text = char.toString(),
                     color = Color(0xFFE8D0D6),
-                    fontSize = 46.sp,
+                    fontSize = 42.sp,
                     fontWeight = FontWeight.Medium,
-                    letterSpacing = 3.sp,
+                    letterSpacing = 2.sp,
                     modifier = Modifier
-                        .offset(y = if (animationDone) 0.dp else offsets[index].value.dp)
-                        .alpha(if (animationDone) 1f else alphas[index].value)
+                        .offset(y = offsets[index].value.dp)
+                        .alpha(alphas[index].value)
                 )
             }
         }
