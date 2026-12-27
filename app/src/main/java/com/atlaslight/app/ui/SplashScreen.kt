@@ -18,31 +18,25 @@ import kotlinx.coroutines.launch
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
     val letters = "Atlas X".toList()
-
-    val offsets = remember { letters.map { Animatable(120f) } }
+    val offsets = remember { letters.map { Animatable(100f) } }
     val alphas = remember { letters.map { Animatable(0f) } }
+    var animationDone by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         letters.indices.forEach { i ->
             launch {
-                delay(i * 100L)
-                offsets[i].animateTo(
-                    targetValue = 0f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessLow
-                    )
-                )
+                delay(i * 90L)
+                offsets[i].animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
             }
             launch {
-                delay(i * 100L)
-                alphas[i].animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(500)
-                )
+                delay(i * 90L)
+                alphas[i].animateTo(1f, tween(450))
             }
         }
-        delay(2200)
+        delay(1800)
+        animationDone = true
+        // Держим статичное название ещё немного
+        delay(800)
         onFinished()
     }
 
@@ -52,20 +46,17 @@ fun SplashScreen(onFinished: () -> Unit) {
             .background(Color(0xFF0D0D12)),
         contentAlignment = Alignment.Center
     ) {
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row {
             letters.forEachIndexed { index, char ->
                 Text(
                     text = char.toString(),
                     color = Color(0xFFE8D0D6),
-                    fontSize = 48.sp,
+                    fontSize = 46.sp,
                     fontWeight = FontWeight.Medium,
                     letterSpacing = 3.sp,
                     modifier = Modifier
-                        .offset(y = offsets[index].value.dp)
-                        .alpha(alphas[index].value)
+                        .offset(y = if (animationDone) 0.dp else offsets[index].value.dp)
+                        .alpha(if (animationDone) 1f else alphas[index].value)
                 )
             }
         }
