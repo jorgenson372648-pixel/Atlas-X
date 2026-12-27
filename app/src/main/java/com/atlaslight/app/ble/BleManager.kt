@@ -154,7 +154,7 @@ class BleManager(private val context: Context) {
         val variants = if (on) ElkProtocol.powerOnVariants() else ElkProtocol.powerOffVariants()
         variants.forEachIndexed { index, cmd ->
             mainHandler.postDelayed({
-                Log.i(tag, "Power \( {if (on) "ON" else "OFF"} v \){index + 1} → ${cmd.toHex()}")
+                Log.i(tag, "Power \( {if (on) "ON" else "OFF"} v \){index + 1} -> ${cmd.toHex()}")
                 write(address, cmd)
             }, index * 500L)
         }
@@ -164,7 +164,7 @@ class BleManager(private val context: Context) {
     fun setColor(address: String, r: Int, g: Int, b: Int) {
         ElkProtocol.setColorVariants(r, g, b).forEachIndexed { index, cmd ->
             mainHandler.postDelayed({
-                Log.i(tag, "Color v${index + 1} → ${cmd.toHex()}")
+                Log.i(tag, "Color v${index + 1} -> ${cmd.toHex()}")
                 write(address, cmd)
             }, index * 400L)
         }
@@ -174,7 +174,7 @@ class BleManager(private val context: Context) {
     fun setBrightness(address: String, level: Int) {
         ElkProtocol.setBrightnessVariants(level).forEachIndexed { index, cmd ->
             mainHandler.postDelayed({
-                Log.i(tag, "Brightness v${index + 1} → ${cmd.toHex()}")
+                Log.i(tag, "Brightness v${index + 1} -> ${cmd.toHex()}")
                 write(address, cmd)
             }, index * 400L)
         }
@@ -186,7 +186,7 @@ class BleManager(private val context: Context) {
         mainHandler.postDelayed({
             ElkProtocol.setEffectVariants(mode).forEachIndexed { index, cmd ->
                 mainHandler.postDelayed({
-                    Log.i(tag, "Effect \( mode v \){index + 1} → ${cmd.toHex()}")
+                    Log.i(tag, "Effect \( mode v \){index + 1} -> ${cmd.toHex()}")
                     write(address, cmd)
                 }, index * 600L)
             }
@@ -197,7 +197,7 @@ class BleManager(private val context: Context) {
     fun setEffectSpeed(address: String, speed: Int) {
         ElkProtocol.setEffectSpeedVariants(speed).forEachIndexed { index, cmd ->
             mainHandler.postDelayed({
-                Log.i(tag, "Speed v${index + 1} → ${cmd.toHex()}")
+                Log.i(tag, "Speed v${index + 1} -> ${cmd.toHex()}")
                 write(address, cmd)
             }, index * 400L)
         }
