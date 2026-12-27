@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.AtlasLight" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#0D0D12</item>
-        <item name="android:statusBarColor">#0D0D12</item>
-        <item name="android:navigationBarColor">#0D0D12</item>
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
+        <item name="android:navigationBarColor">@color/splash_background</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
     </style>
 </resources>
