@@ -53,7 +53,7 @@ class BleManager(private val context: Context) {
 
             val upper = name.uppercase()
 
-            // Фильтр под твои контроллеры
+            // Фильтр под контроллеры с твоего скриншота
             val isTarget = upper.contains("ELK") ||
                     upper.contains("BLEDDM") ||
                     upper.contains("BLEDOB") ||
