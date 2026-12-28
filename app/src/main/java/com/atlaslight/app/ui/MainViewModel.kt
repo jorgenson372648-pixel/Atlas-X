@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import com.atlaslight.app.ble.BleManager
+import com.atlaslight.app.ui.theme.AppTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _selectedAddress = MutableStateFlow<String?>(null)
     val selectedAddress: StateFlow<String?> = _selectedAddress.asStateFlow()
 
+    // Groups: name -> list of device addresses
+    private val _groups = MutableStateFlow<Map<String, List<String>>>(emptyMap())
+    val groups: StateFlow<Map<String, List<String>>> = _groups.asStateFlow()
+
+    private val _activeGroup = MutableStateFlow<String?>(null)
+    val activeGroup: StateFlow<String?> = _activeGroup.asStateFlow()
+
+    private val _theme = MutableStateFlow(AppTheme.Black)
+    val theme: StateFlow<AppTheme> = _theme.asStateFlow()
+
     // Per-device state
     private val deviceBrightness = mutableMapOf<String, Float>()
     private val deviceIsOn = mutableMapOf<String, Boolean>()
@@ -34,11 +45,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _isOn = MutableStateFlow(true)
     val isOn: StateFlow<Boolean> = _isOn.asStateFlow()
 
+    fun setTheme(theme: AppTheme) {
+        _theme.value = theme
+    }
+
+    fun createGroup(name: String, addresses: List<String>) {
+        if (name.isBlank() || addresses.isEmpty()) return
+        _groups.update { it + (name to addresses) }
+    }
+
+    fun deleteGroup(name: String) {
+        _groups.update { it - name }
+        if (_activeGroup.value == name) _activeGroup.value = null
+    }
+
+    fun selectGroup(name: String?) {
+        _activeGroup.value = name
+        if (name != null) _selectedAddress.value = null
+    }
+
     fun selectDevice(address: String?) {
         _selectedAddress.value = address
+        _activeGroup.value = null
         if (address != null) {
             _brightness.value = deviceBrightness[address] ?: 100f
             _isOn.value = deviceIsOn[address] ?: true
+        }
+    }
+
+    private fun targetAddresses(): List<String> {
+        val group = _activeGroup.value
+        return if (group != null) {
+            _groups.value[group] ?: emptyList()
+        } else {
+            _selectedAddress.value?.let { listOf(it) } ?: emptyList()
         }
     }
 
@@ -49,45 +89,55 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun disconnect(address: String) = ble.disconnect(address)
 
     fun power(on: Boolean) {
-        val addr = _selectedAddress.value ?: return
-        deviceIsOn[addr] = on
+        val targets = targetAddresses()
+        if (targets.isEmpty()) return
+        targets.forEach { addr ->
+            deviceIsOn[addr] = on
+            ble.power(addr, on)
+        }
         _isOn.value = on
-        ble.power(addr, on)
     }
 
     private fun sendCurrentColor() {
-        val addr = _selectedAddress.value ?: return
+        val targets = targetAddresses()
+        if (targets.isEmpty()) return
         val factor = _brightness.value / 100f
-        val base = deviceColor[addr] ?: Color.White
-        val r = (base.red * 255 * factor).toInt().coerceIn(0, 255)
-        val g = (base.green * 255 * factor).toInt().coerceIn(0, 255)
-        val b = (base.blue * 255 * factor).toInt().coerceIn(0, 255)
-        ble.setColor(addr, r, g, b)
+        targets.forEach { addr ->
+            val base = deviceColor[addr] ?: Color.White
+            val r = (base.red * 255 * factor).toInt().coerceIn(0, 255)
+            val g = (base.green * 255 * factor).toInt().coerceIn(0, 255)
+            val b = (base.blue * 255 * factor).toInt().coerceIn(0, 255)
+            ble.setColor(addr, r, g, b)
+        }
     }
 
     fun setColor(color: Color) {
-        val addr = _selectedAddress.value ?: return
-        deviceColor[addr] = color
+        val targets = targetAddresses()
+        if (targets.isEmpty()) return
+        targets.forEach { deviceColor[it] = color }
         sendCurrentColor()
     }
 
     fun setBrightness(value: Float) {
-        val addr = _selectedAddress.value ?: return
         val v = value.coerceIn(5f, 100f)
-        deviceBrightness[addr] = v
+        val targets = targetAddresses()
+        if (targets.isEmpty()) return
+        targets.forEach { deviceBrightness[it] = v }
         _brightness.value = v
         sendCurrentColor()
     }
 
     fun setEffect(mode: Int) {
-        val addr = _selectedAddress.value ?: return
-        ble.setEffect(addr, mode)
+        val targets = targetAddresses()
+        if (targets.isEmpty()) return
+        targets.forEach { ble.setEffect(it, mode) }
     }
 
     fun setEffectSpeed(value: Float) {
         _effectSpeed.value = value
-        val addr = _selectedAddress.value ?: return
-        ble.setEffectSpeed(addr, value.toInt())
+        val targets = targetAddresses()
+        if (targets.isEmpty()) return
+        targets.forEach { ble.setEffectSpeed(it, value.toInt()) }
     }
 
     fun applyPresetColor(r: Int, g: Int, b: Int) {
