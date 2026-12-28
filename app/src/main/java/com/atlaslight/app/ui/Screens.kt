@@ -2,7 +2,6 @@ package com.atlaslight.app.ui
 
 import android.os.Build
 import android.os.VibrationEffect
-import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -227,10 +226,9 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
                     Spacer(Modifier.height(4.dp))
                     VerticalIosSlider(
                         value = brightness,
-                        onValueChange = {},
-                        onValueChangeFinished = { vm.setBrightness(it) },
+                        onValueChange = { vm.setBrightness(it) },
                         valueRange = 5f..100f,
-                        steps = 19,
+                        step = 5f,
                         modifier = Modifier.width(64.dp).height(if (caps.supportsRGB) 220.dp else 140.dp)
                     )
                 }
@@ -268,16 +266,19 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
 private fun VerticalIosSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
-    onValueChangeFinished: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int = 0,
+    step: Float = 5f,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
-    var currentValue by remember(value) { mutableStateOf(value) }
     var isDragging by remember { mutableStateOf(false) }
-    var lastSnapped by remember { mutableStateOf(value) }
+    var localValue by remember { mutableFloatStateOf(value) }
+    var lastHapticValue by remember { mutableFloatStateOf(value) }
+
+    LaunchedEffect(value) {
+        if (!isDragging) localValue = value
+    }
 
     fun performHaptic() {
         try {
@@ -297,38 +298,32 @@ private fun VerticalIosSlider(
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = { isDragging = true },
-                    onDragEnd = {
-                        isDragging = false
-                        onValueChangeFinished(currentValue)
-                    },
-                    onDragCancel = {
-                        isDragging = false
-                        onValueChangeFinished(currentValue)
-                    },
+                    onDragEnd = { isDragging = false },
+                    onDragCancel = { isDragging = false },
                     onDrag = { change, _ ->
                         change.consume()
-                        val height = size.height
-                        val y = change.position.y.coerceIn(0f, height.toFloat())
+                        val height = size.height.toFloat()
+                        val y = change.position.y.coerceIn(0f, height)
                         val fraction = 1f - (y / height)
                         var newValue = valueRange.start + fraction * (valueRange.endInclusive - valueRange.start)
 
-                        if (steps > 0) {
-                            val stepSize = (valueRange.endInclusive - valueRange.start) / (steps + 1)
-                            val snapped = (newValue / stepSize).roundToInt() * stepSize
-                            newValue = snapped.coerceIn(valueRange)
-                            if (newValue != lastSnapped) {
-                                lastSnapped = newValue
+                        // Snap to step
+                        val snapped = (newValue / step).roundToInt() * step
+                        newValue = snapped.coerceIn(valueRange)
+
+                        if (newValue != localValue) {
+                            localValue = newValue
+                            onValueChange(newValue)
+                            if (newValue != lastHapticValue) {
+                                lastHapticValue = newValue
                                 performHaptic()
                             }
                         }
-
-                        currentValue = newValue
-                        onValueChange(currentValue)
                     }
                 )
             }
     ) {
-        val fraction = ((currentValue - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
+        val fraction = ((localValue - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
         val sliderHeight = maxHeight
 
         Box(
