@@ -30,8 +30,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.atlaslight.app.ble.ElkProtocol
 import com.atlaslight.app.data.LedDevice
+import com.atlaslight.app.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -42,10 +44,36 @@ fun MainScreen(vm: MainViewModel) {
     val isScanning by vm.isScanning.collectAsState()
     val status by vm.status.collectAsState()
     val selected by vm.selectedAddress.collectAsState()
+    val groups by vm.groups.collectAsState()
+    val activeGroup by vm.activeGroup.collectAsState()
+    val theme by vm.theme.collectAsState()
+
     val selectedDevice = devices.find { it.address == selected }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+
+    var showThemeDialog by remember { mutableStateOf(false) }
+    var showGroupDialog by remember { mutableStateOf(false) }
+
+    if (showThemeDialog) {
+        ThemePickerDialog(
+            current = theme,
+            onSelect = { vm.setTheme(it); showThemeDialog = false },
+            onDismiss = { showThemeDialog = false }
+        )
+    }
+
+    if (showGroupDialog) {
+        CreateGroupDialog(
+            devices = devices,
+            onCreate = { name, addrs ->
+                vm.createGroup(name, addrs)
+                showGroupDialog = false
+            },
+            onDismiss = { showGroupDialog = false }
+        )
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -55,8 +83,41 @@ fun MainScreen(vm: MainViewModel) {
                     Spacer(Modifier.height(24.dp))
                     Text("Atlas", modifier = Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(32.dp))
-                    NavigationDrawerItem(icon = { Icon(Icons.Default.Settings, null) }, label = { Text("Настройки") }, selected = false, onClick = { }, modifier = Modifier.padding(horizontal = 12.dp))
-                    NavigationDrawerItem(icon = { Icon(Icons.Default.Group, null) }, label = { Text("Группы драйверов") }, selected = false, onClick = { }, modifier = Modifier.padding(horizontal = 12.dp))
+
+                    NavigationDrawerItem(
+                        icon = { Icon(Icons.Default.Palette, null) },
+                        label = { Text("Тема: ${themeLabel(theme)}") },
+                        selected = false,
+                        onClick = { showThemeDialog = true },
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+
+                    NavigationDrawerItem(
+                        icon = { Icon(Icons.Default.Group, null) },
+                        label = { Text("Группы (${groups.size})") },
+                        selected = false,
+                        onClick = { showGroupDialog = true },
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+
+                    if (groups.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("Группы", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 28.dp))
+                        groups.forEach { (name, _) ->
+                            NavigationDrawerItem(
+                                label = { Text(name) },
+                                selected = activeGroup == name,
+                                onClick = { vm.selectGroup(name) },
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                badge = {
+                                    IconButton(onClick = { vm.deleteGroup(name) }) {
+                                        Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            )
+                        }
+                    }
+
                     Spacer(Modifier.weight(1f))
                 }
             }
@@ -68,7 +129,11 @@ fun MainScreen(vm: MainViewModel) {
                     TopAppBar(
                         title = {
                             Column {
-                                Text("Atlas", fontWeight = FontWeight.Medium, letterSpacing = 1.sp)
+                                Text(
+                                    if (activeGroup != null) "Группа: $activeGroup" else "Atlas",
+                                    fontWeight = FontWeight.Medium,
+                                    letterSpacing = 1.sp
+                                )
                                 Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         },
@@ -96,16 +161,21 @@ fun MainScreen(vm: MainViewModel) {
                     } else {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
                             items(devices) { device ->
-                                DeviceChip(device, device.address == selected, onClick = { vm.selectDevice(device.address); if (!device.isConnected) vm.connect(device.address) }, onLongClick = { vm.disconnect(device.address) })
+                                DeviceChip(
+                                    device = device,
+                                    selected = device.address == selected && activeGroup == null,
+                                    onClick = { vm.selectDevice(device.address); if (!device.isConnected) vm.connect(device.address) },
+                                    onLongClick = { vm.disconnect(device.address) }
+                                )
                             }
                         }
                     }
                     Spacer(Modifier.height(20.dp))
-                    if (selectedDevice != null) {
+                    if (selectedDevice != null || activeGroup != null) {
                         ControlPanel(device = selectedDevice, vm = vm)
                     } else {
                         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                            Text("Выберите устройство", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Выберите устройство или группу", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -119,6 +189,89 @@ fun MainScreen(vm: MainViewModel) {
             }
         }
     }
+}
+
+private fun themeLabel(theme: AppTheme) = when (theme) {
+    AppTheme.Black -> "Чёрная"
+    AppTheme.DarkBlue -> "Тёмно-синяя"
+    AppTheme.Light -> "Светлая"
+}
+
+@Composable
+private fun ThemePickerDialog(current: AppTheme, onSelect: (AppTheme) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Тема") },
+        text = {
+            Column {
+                AppTheme.entries.forEach { theme ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(theme) }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = current == theme, onClick = { onSelect(theme) })
+                        Spacer(Modifier.width(8.dp))
+                        Text(themeLabel(theme))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } }
+    )
+}
+
+@Composable
+private fun CreateGroupDialog(
+    devices: List<LedDevice>,
+    onCreate: (String, List<String>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    val selected = remember { mutableStateListOf<String>() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Новая группа") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Название") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(12.dp))
+                Text("Выбери устройства:", style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.height(8.dp))
+                devices.forEach { device ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (device.address in selected) selected.remove(device.address)
+                                else selected.add(device.address)
+                            }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = device.address in selected, onCheckedChange = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(device.displayName)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (name.isNotBlank() && selected.isNotEmpty()) onCreate(name, selected.toList()) },
+                enabled = name.isNotBlank() && selected.isNotEmpty()
+            ) { Text("Создать") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
+    )
 }
 
 @Composable
@@ -146,11 +299,11 @@ private fun DeviceChip(device: LedDevice, selected: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
+private fun ControlPanel(device: LedDevice?, vm: MainViewModel) {
     val brightness by vm.brightness.collectAsState()
     val speed by vm.effectSpeed.collectAsState()
     val isOn by vm.isOn.collectAsState()
-    val caps = device.capabilities
+    val caps = device?.capabilities
 
     val presets = listOf(
         Color(0xFFFF0000), Color(0xFFFF4400), Color(0xFFFF8800), Color(0xFFFFCC00), Color(0xFFFFFF00), Color(0xFFCCFF00),
@@ -173,13 +326,13 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
 
         Spacer(Modifier.height(16.dp))
 
-        if (caps.supportsBrightness) {
+        if (caps?.supportsBrightness != false) {
             Row(
-                Modifier.fillMaxWidth().height(if (caps.supportsRGB) 260.dp else 180.dp),
+                Modifier.fillMaxWidth().height(if (caps?.supportsRGB != false) 260.dp else 180.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (caps.supportsRGB) {
+                if (caps?.supportsRGB != false) {
                     Column(
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         verticalArrangement = Arrangement.SpaceEvenly,
@@ -209,13 +362,6 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
                             }
                         }
                     }
-                } else if (caps.supportsCCT) {
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("CCT (тёплый / холодный)", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
                 }
 
                 Column(
@@ -229,20 +375,20 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
                         onValueChange = { vm.setBrightness(it) },
                         valueRange = 5f..100f,
                         step = 5f,
-                        modifier = Modifier.width(64.dp).height(if (caps.supportsRGB) 220.dp else 140.dp)
+                        modifier = Modifier.width(64.dp).height(if (caps?.supportsRGB != false) 220.dp else 140.dp)
                     )
                 }
             }
         }
 
-        if (caps.supportsEffects) {
+        if (caps?.supportsEffects != false) {
             Spacer(Modifier.height(12.dp))
             Text("Effects", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(ElkProtocol.EFFECT_PRESETS) { preset ->
                     FilterChip(
-                        selected = device.lastEffect == preset.mode,
+                        selected = device?.lastEffect == preset.mode,
                         onClick = { vm.setEffect(preset.mode) },
                         label = { Text(preset.name) }
                     )
@@ -250,7 +396,7 @@ private fun ControlPanel(device: LedDevice, vm: MainViewModel) {
             }
         }
 
-        if (caps.supportsSpeed && caps.supportsEffects) {
+        if (caps?.supportsSpeed != false && caps?.supportsEffects != false) {
             Spacer(Modifier.height(12.dp))
             Text("Speed: ${speed.toInt()}", style = MaterialTheme.typography.labelMedium)
             Slider(
@@ -307,7 +453,6 @@ private fun VerticalIosSlider(
                         val fraction = 1f - (y / height)
                         var newValue = valueRange.start + fraction * (valueRange.endInclusive - valueRange.start)
 
-                        // Snap to step
                         val snapped = (newValue / step).roundToInt() * step
                         newValue = snapped.coerceIn(valueRange)
 
