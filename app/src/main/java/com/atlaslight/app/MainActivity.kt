@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             vm = viewModel()
             var showSplash by remember { mutableStateOf(true) }
+            val theme by vm.theme.collectAsState()
 
             if (showSplash) {
                 SplashScreen(onFinished = {
@@ -39,7 +40,7 @@ class MainActivity : ComponentActivity() {
                     requestBlePermissions()
                 })
             } else {
-                AtlasTheme {
+                AtlasTheme(theme = theme) {
                     MainScreen(vm = vm)
                 }
             }
