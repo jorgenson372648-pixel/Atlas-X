@@ -58,7 +58,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun sendCurrentColor() {
         val addr = _selectedAddress.value ?: return
         val factor = _brightness.value / 100f
-        val base = deviceColor[addr] ?: Color.White   // ← было Red
+        val base = deviceColor[addr] ?: Color.White
         val r = (base.red * 255 * factor).toInt().coerceIn(0, 255)
         val g = (base.green * 255 * factor).toInt().coerceIn(0, 255)
         val b = (base.blue * 255 * factor).toInt().coerceIn(0, 255)
@@ -73,7 +73,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setBrightness(value: Float) {
         val addr = _selectedAddress.value ?: return
-        val v = value.coerceIn(1f, 100f)
+        val v = value.coerceIn(5f, 100f)
         deviceBrightness[addr] = v
         _brightness.value = v
         sendCurrentColor()
