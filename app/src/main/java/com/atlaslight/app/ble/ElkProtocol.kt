@@ -30,29 +30,15 @@ object ElkProtocol {
 
     fun setEffectVariants(mode: Int): List<ByteArray> {
         val m = mode.coerceIn(0, 20)
-        val m128 = (m + 128).toByte()           // 0x80 + mode
-        val m135 = (m + 135).toByte()           // 0x87 + mode (часто 0x87–0x9C)
-        val mPlain = m.toByte()
+        val m128 = (m + 128).toByte()
+        val m135 = (m + 135).toByte()
 
         return listOf(
-            // Самый частый рабочий формат (из elk-bledob и HA)
+            // Основные рабочие форматы (0x80+ и 0x87+)
             byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
             byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m135, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-
-            // Без +128
-            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), mPlain, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-
-            // Альтернативные заголовки
             byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-
-            // Формат с 0x06 (MELK-подобный)
-            byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x03.toByte(), m128, 0x06.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x03.toByte(), m128, 0x06.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-
-            // Ещё один распространённый
-            byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x04.toByte(), 0x03.toByte(), m128, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte())
+            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x03.toByte(), m128, 0x03.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte())
         )
     }
 
@@ -61,8 +47,7 @@ object ElkProtocol {
         return listOf(
             byteArrayOf(0x7E.toByte(), 0x07.toByte(), 0x02.toByte(), s, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
             byteArrayOf(0x7E.toByte(), 0x04.toByte(), 0x02.toByte(), s, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x02.toByte(), s, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte()),
-            byteArrayOf(0x7E.toByte(), 0x05.toByte(), 0x02.toByte(), s, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x00.toByte(), 0xEF.toByte())
+            byteArrayOf(0x7E.toByte(), 0x00.toByte(), 0x02.toByte(), s, 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0x00.toByte(), 0xEF.toByte())
         )
     }
 
